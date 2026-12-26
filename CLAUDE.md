@@ -19,7 +19,7 @@ The backend is a Cloudflare Worker (`synapcart_backend`): production `https://ap
 ./gradlew :app:assembleRelease                        # R8 release (signed if keystore.properties exists)
 ./gradlew :app:assembleStaging                        # release-like build against staging-api
 cd iosApp && xcodegen generate                        # (macOS) generates SynapCart.xcodeproj from project.yml
-xcodebuild test -project iosApp/SynapCart.xcodeproj -scheme SynapCart -destination 'platform=iOS Simulator,name=iPhone 16'
+xcodebuild test -project iosApp/SynapCart.xcodeproj -scheme SynapCart -destination 'platform=iOS Simulator,name=iPhone 17'
 python3 iosApp/scripts/generate_resources.py ../synapcart/design/logo_foreground.png   # iOS strings/icon/fonts from Android
 ```
 
@@ -48,7 +48,7 @@ Packages keep the pre-KMP Android names, so Android imports are unchanged.
   - `UserRepository.applyProfile` caches a profile returned by store verification.
 - **`domain/*`:** repository interfaces, `ChatMessage`, and use cases grouped into `*UseCases`. Validation reasons are the `util/ValidationReasons` constants.
 - **`util/SessionManager.kt`:** Preferences DataStore (KMP), created by `createSessionDataStore(path)`.
-  - Android keeps the old file `files/datastore/synapcart_prefs.preferences_pb`; iOS uses Documents.
+  - Android keeps the old file `files/datastore/synapcart_prefs.preferences_pb`; iOS uses `Application Support/session/`, which is excluded from backups.
   - Create exactly one instance per process.
   - `SessionEvents` lives in the same file.
 - **`util/Rules.kt`:** `PasswordPolicy` (8–72 bytes, letters and digits, mirroring the backend), `parseServerTimestamp`, `parsePriceInput`, `suggestTargetPrice` and `sessionGroupOf` (kotlinx-datetime).
@@ -77,10 +77,11 @@ Packages keep the pre-KMP Android names, so Android imports are unchanged.
 - **`App/PushManager.swift`:**
   - Firebase is configured only if `GoogleService-Info.plist` is bundled; otherwise push is a no-op.
   - The APNs token is passed to FCM, and the FCM token is sent via `registerDeviceToken` with `platform=ios`.
+  - Firebase is configured in `PushManager.init`, because SwiftUI creates `AppState` before the app delegate runs.
   - Permission is asked once after the first favorite and again when a price alert is set.
   - Tapping a notification reads the `link` data and opens the product.
 - **Features:**
-  - Onboarding (language and currency saved to the profile);
+  - Onboarding (before login, so the language and currency are stored locally and sent by `enterMainAfterRegistration()`);
   - Auth: login, register, forgot password, and reset (`synapcart://reset-password?token=` and the Universal Link `https://synapcart.emreaydin.dev/reset-password?token=`);
   - Chat (`ChatViewModel`: SSE stream, agent steps, product rows, quota banner, drawer grouped by day with rename, delete and locked chats);
   - Product detail (SFSafariViewController, favorite, price-alert sheet);
@@ -90,7 +91,7 @@ Packages keep the pre-KMP Android names, so Android imports are unchanged.
 - **Design:** `Design/Theme.swift` holds the `Synap` colors (same tokens as Android `SynapColors` and the web), Plus Jakarta Sans and button styles; `Design/Components.swift` holds the shared views.
 - **Release:**
   - `Resources/PrivacyInfo.xcprivacy` and `SynapCart.entitlements` (push, associated domains).
-  - `fastlane/Fastfile` has `beta_staging`, `beta` and `release` lanes, authenticated with an App Store Connect API key.
+  - `fastlane/Fastfile` has `beta_staging`, `beta` and `release` lanes, authenticated with an App Store Connect API key. Each lane takes the next TestFlight build number and passes it to xcodebuild.
   - The steps are in `docs/IOS_RELEASE.md`.
 
 ## Android app (`app/`)

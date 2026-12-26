@@ -78,7 +78,20 @@ final class AppState {
     func finishOnboarding(language: String, currency: String) async {
         _ = try? await client.savePreferences(language: language, currency: currency)
         _ = try? await client.setOnboardingCompleted(done: true)
-        route = (try? await client.isSignedIn().boolValue) == true ? .main : .auth
+        if (try? await client.isSignedIn().boolValue) == true {
+            await enterMain()
+        } else {
+            route = .auth
+        }
+    }
+
+    /// A new account starts with the server's defaults (Turkish, TRY). Send the choices made in
+    /// onboarding first, or the profile load in `enterMain` would overwrite them.
+    func enterMainAfterRegistration() async {
+        if let language = try? await client.language(), let currency = try? await client.currency() {
+            _ = try? await client.updateProfile(fullName: nil, language: language, currency: currency)
+        }
+        await enterMain()
     }
 
     /// After login/registration (or at launch with a stored token).
@@ -86,7 +99,7 @@ final class AppState {
         route = .main
         await refreshProfile()
         _ = try? await client.refreshFavorites()
-        await store.syncEntitlements(silent: true)
+        await store.syncEntitlements()
         await push.syncTokenIfAuthorized()
     }
 

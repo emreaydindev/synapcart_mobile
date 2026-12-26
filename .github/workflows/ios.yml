@@ -15,7 +15,7 @@ on:
 
 jobs:
   build-and-test:
-    runs-on: macos-15
+    runs-on: macos-26 # Xcode 26+: the App Store requires the iOS 26 SDK
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -47,13 +47,13 @@ jobs:
           xcodebuild test \
             -project SynapCart.xcodeproj \
             -scheme SynapCart \
-            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
             CODE_SIGNING_ALLOWED=NO
 
   testflight:
     needs: build-and-test
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.lane != ''
-    runs-on: macos-15
+    runs-on: macos-26 # Xcode 26+: the App Store requires the iOS 26 SDK
     timeout-minutes: 90
     environment: app-store
     env:

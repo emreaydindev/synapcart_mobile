@@ -87,7 +87,8 @@ struct PrimaryButtonStyle: ButtonStyle {
         .font(.synapHeadline)
         .foregroundStyle(Synap.onPrimary)
         .frame(maxWidth: .infinity, minHeight: 52)
-        .background(Synap.brandGradient.opacity(isEnabled ? 1 : 0.4))
+        // AnyShapeStyle: LinearGradient is both a View and a ShapeStyle, so a bare .opacity is ambiguous.
+        .background(AnyShapeStyle(Synap.brandGradient).opacity(isEnabled ? 1 : 0.4))
         .clipShape(RoundedRectangle(cornerRadius: Synap.radiusLg, style: .continuous))
         .scaleEffect(configuration.isPressed ? 0.98 : 1)
         .animation(.easeOut(duration: 0.15), value: configuration.isPressed)

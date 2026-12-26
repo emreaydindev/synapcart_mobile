@@ -113,6 +113,7 @@ final class ChatViewModel {
         let message = (text ?? input).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !message.isEmpty, !isStreaming else { return }
         input = ""
+        agentStatus = "routing" // also blocks a second tap while the session is created
 
         var sessionId = currentSessionId
         if sessionId == nil {
@@ -122,6 +123,7 @@ final class ChatViewModel {
                 currentSessionId = session.id
             } catch {
                 app.handle(error, fallback: "error_chat_start")
+                agentStatus = nil
                 input = message
                 return
             }
@@ -129,7 +131,6 @@ final class ChatViewModel {
         guard let sessionId else { return }
 
         items.append(ChatItem(id: UUID().uuidString, text: message, isUser: true, products: []))
-        agentStatus = "routing"
         pendingProducts = []
 
         stream = app.client.streamAgent(
@@ -159,6 +160,8 @@ final class ChatViewModel {
     }
 
     private func finish(_ error: ApiException?) {
+        // A final event clears agentStatus, so it is still set only if the connection was cut short.
+        if error == nil && agentStatus != nil { app.show(L("error_try_again"), isError: true) }
         agentStatus = nil
         pendingProducts = []
         if let error {

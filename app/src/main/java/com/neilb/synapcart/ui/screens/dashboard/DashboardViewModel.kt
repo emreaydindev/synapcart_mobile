@@ -214,13 +214,22 @@ class DashboardViewModel @Inject constructor(
     }
 
     private suspend fun streamAnswer(sessionId: Int, text: String) {
+        var answered = false
         chatStreamRepository.streamAgent(sessionId, text)
-            .catch { e -> onSendFailure(e, R.string.error_generic) }
+            .catch { e ->
+                answered = true
+                onSendFailure(e, R.string.error_generic)
+            }
             .onCompletion {
                 _agentPhase.value = null
                 _pendingProducts.value = emptyList()
             }
-            .collect { event -> onStreamEvent(event) }
+            .collect { event ->
+                if (event.status in FINAL_STATUSES) answered = true
+                onStreamEvent(event)
+            }
+        // The connection closed cleanly but without a final event.
+        if (!answered) snackbarController.showSnackbar(R.string.error_try_again)
         fetchChatHistory() // the server sets the session title from the first message
     }
 
@@ -315,6 +324,10 @@ class DashboardViewModel @Inject constructor(
             authRepository.logout()
             onLogoutComplete()
         }
+    }
+
+    private companion object {
+        val FINAL_STATUSES = setOf(AgentStreamEvent.COMPLETED, AgentStreamEvent.OUT_OF_SCOPE, AgentStreamEvent.ERROR)
     }
 
     private fun SessionResponse.toItem() = ChatSessionItem(

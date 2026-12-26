@@ -136,7 +136,7 @@ struct RegisterView: View {
             defer { isLoading = false }
             do {
                 _ = try await app.client.register(fullName: name, email: email, password: password)
-                await app.enterMain()
+                await app.enterMainAfterRegistration()
             } catch {
                 self.error = error.userMessage(fallback: "error_register_failed")
             }

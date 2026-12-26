@@ -15,8 +15,10 @@ final class PushManager: NSObject {
 
     nonisolated(unsafe) private static var firebaseConfigured = false
 
-    nonisolated static func configureFirebaseIfAvailable() {
-        guard Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else { return }
+    /// Runs from `init`, because SwiftUI creates AppState (and this) before the app delegate's
+    /// `didFinishLaunching`; the Messaging delegate below needs a configured Firebase.
+    nonisolated private static func configureFirebaseIfAvailable() {
+        guard !firebaseConfigured, Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else { return }
         FirebaseApp.configure()
         firebaseConfigured = true
     }
@@ -26,6 +28,7 @@ final class PushManager: NSObject {
     init(client: SynapCartClient) {
         self.client = client
         super.init()
+        Self.configureFirebaseIfAvailable()
         UNUserNotificationCenter.current().delegate = self
         if Self.firebaseConfigured { Messaging.messaging().delegate = self }
     }

@@ -177,9 +177,15 @@ struct PaywallView: View {
                     isRestoring = true
                     Task {
                         defer { isRestoring = false }
-                        let restored = await store.restore()
-                        app.show(L(restored ? "billing_restored" : "billing_nothing_to_restore"), isError: !restored)
-                        if restored && app.isPremium { dismiss() }
+                        switch await store.restore() {
+                        case .restored:
+                            app.show(L("billing_restored"))
+                            if app.isPremium { dismiss() }
+                        case .nothingFound:
+                            app.show(L("billing_nothing_to_restore"), isError: true)
+                        case .failed:
+                            app.show(L("billing_verify_failed"), isError: true)
+                        }
                     }
                 } label: {
                     if isRestoring { ProgressView() } else { Text(L("paywall_restore")) }

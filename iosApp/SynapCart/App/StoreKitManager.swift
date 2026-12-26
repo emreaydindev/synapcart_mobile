@@ -14,10 +14,13 @@ import StoreKit
 final class StoreKitManager {
     enum LoadState: Equatable { case idle, loading, loaded, unavailable }
     enum Outcome { case success, pending, cancelled, failed(String) }
+    enum RestoreResult { case restored, nothingFound, failed }
 
     private(set) var products: [Product] = []
     private(set) var loadState: LoadState = .idle
     private(set) var isPurchasing = false
+    /// Apple gives one introductory offer per subscription group; don't promise a second trial.
+    private(set) var isEligibleForTrial = false
 
     weak var app: AppState?
     private let client: SynapCartClient
@@ -46,6 +49,7 @@ final class StoreKitManager {
         do {
             let loaded = try await Product.products(for: AppConfig.premiumProductIDs)
             products = loaded.sorted { $0.price < $1.price }
+            isEligibleForTrial = await products.first?.subscription?.isEligibleForIntroOffer ?? false
             loadState = products.isEmpty ? .unavailable : .loaded
         } catch {
             loadState = .unavailable
@@ -82,25 +86,26 @@ final class StoreKitManager {
     }
 
     /// "Restore purchases": syncs with the App Store, then re-verifies current entitlements.
-    func restore() async -> Bool {
+    func restore() async -> RestoreResult {
         try? await AppStore.sync()
-        return await syncEntitlements(silent: false)
+        return await syncEntitlements()
     }
 
     /// Re-sends active subscriptions to the backend (new device, reinstall, missed verify).
     @discardableResult
-    func syncEntitlements(silent: Bool) async -> Bool {
-        guard (try? await client.isSignedIn().boolValue) == true else { return false }
-        var found = false
+    func syncEntitlements() async -> RestoreResult {
+        guard (try? await client.isSignedIn().boolValue) == true else { return .nothingFound }
+        var outcome = RestoreResult.nothingFound
         for await result in Transaction.currentEntitlements {
             guard case let .verified(transaction) = result,
                   AppConfig.premiumProductIDs.contains(transaction.productID) else { continue }
-            found = true
-            if case .failed = await process(result), !silent {
-                app?.show(L("billing_verify_failed"), isError: true)
+            if case .success = await process(result) {
+                outcome = .restored
+            } else if outcome != .restored {
+                outcome = .failed
             }
         }
-        return found
+        return outcome
     }
 
     private func process(_ result: VerificationResult<Transaction>) async -> Outcome {
@@ -142,6 +147,6 @@ final class StoreKitManager {
     }
 
     func hasFreeTrial(_ product: Product) -> Bool {
-        product.subscription?.introductoryOffer?.paymentMode == .freeTrial
+        isEligibleForTrial && product.subscription?.introductoryOffer?.paymentMode == .freeTrial
     }
 }

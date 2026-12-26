@@ -22,7 +22,10 @@ platform :ios do
     )
   end
 
+  # The Xcode project is generated, so the build number is passed to xcodebuild, not written to it.
+  # Staging and production share one bundle id, so they also share this counter.
   def build(configuration:, scheme: "SynapCart")
+    build_number = latest_testflight_build_number(api_key: asc_key, initial_build_number: 0) + 1
     if ENV["MATCH_GIT_URL"]
       match(type: "appstore", readonly: is_ci, api_key: asc_key)
     end
@@ -31,7 +34,7 @@ platform :ios do
       scheme: scheme,
       configuration: configuration,
       export_method: "app-store",
-      xcargs: "-allowProvisioningUpdates DEVELOPMENT_TEAM=#{ENV.fetch('TEAM_ID')}",
+      xcargs: "-allowProvisioningUpdates DEVELOPMENT_TEAM=#{ENV.fetch('TEAM_ID')} CURRENT_PROJECT_VERSION=#{build_number}",
       output_directory: "build",
       clean: true
     )
@@ -39,13 +42,12 @@ platform :ios do
 
   desc "Unit tests on the simulator"
   lane :test do
-    run_tests(project: "SynapCart.xcodeproj", scheme: "SynapCart", device: "iPhone 16")
+    run_tests(project: "SynapCart.xcodeproj", scheme: "SynapCart", device: "iPhone 17")
   end
 
   desc "Staging build (staging-api) to TestFlight"
   lane :beta_staging do
     key = asc_key
-    increment_build_number(build_number: latest_testflight_build_number(api_key: key) + 1, xcodeproj: "SynapCart.xcodeproj")
     build(configuration: "Staging", scheme: "SynapCart Staging")
     upload_to_testflight(api_key: key, skip_waiting_for_build_processing: true)
   end
@@ -53,7 +55,6 @@ platform :ios do
   desc "Production build (api.synapcart.emreaydin.dev) to TestFlight"
   lane :beta do
     key = asc_key
-    increment_build_number(build_number: latest_testflight_build_number(api_key: key) + 1, xcodeproj: "SynapCart.xcodeproj")
     build(configuration: "Release")
     upload_to_testflight(api_key: key, skip_waiting_for_build_processing: true)
   end

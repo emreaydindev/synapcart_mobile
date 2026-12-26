@@ -16,3 +16,7 @@ local.properties
 keystore.properties
 *.jks
 *.keystore
+.kotlin/
+# Firebase config: not a secret, but each build brings its own (CI writes it from a secret).
+google-services.json
+GoogleService-Info.plist

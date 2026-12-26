@@ -68,7 +68,7 @@ App Store'a gönderim adımları için: [docs/IOS_RELEASE.md](docs/IOS_RELEASE.m
 ./gradlew :shared:testAndroidHostTest            # ortak katman (JVM)
 ./gradlew :shared:iosSimulatorArm64Test          # ortak katman (iOS simülatörü, macOS)
 ./gradlew :app:testDebugUnitTest :app:lintDebug  # Android
-cd iosApp && xcodebuild test -scheme SynapCart -destination 'platform=iOS Simulator,name=iPhone 16'
+cd iosApp && xcodebuild test -scheme SynapCart -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
 GitHub Actions:

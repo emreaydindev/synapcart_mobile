@@ -54,7 +54,9 @@ TEAM_ID=XXXXXXXXXX ASC_KEY_ID=... ASC_ISSUER_ID=... ASC_KEY_CONTENT=... bundle e
 
 You can also run them from GitHub: **Actions → iOS → Run workflow** with lane `beta` or `beta_staging`.
 
-Test the sandbox purchase flow on TestFlight against the **staging** build. Staging uses `APPLE_ENVIRONMENT=Sandbox`; production accepts only Production transactions.
+Test the sandbox purchase flow on TestFlight against the **staging** build. Production also accepts Sandbox transactions, because App Review buys in the sandbox with the production build. This means TestFlight testers of the production build get Premium for free.
+
+Builds must use Xcode 26 or later (the App Store requires the iOS 26 SDK).
 
 ## 5. App Store listing
 
@@ -65,6 +67,6 @@ Test the sandbox purchase flow on TestFlight against the **staging** build. Stag
 - **Review notes:**
   - Give a demo account (create one on staging/production) and explain that the assistant searches Google Shopping through SerpAPI.
   - Say that Premium is an auto-renewable subscription and that restore is on the paywall.
-- **Screenshots:** 6.9" and 6.5" iPhone. Use the Debug build with the StoreKit configuration.
-- **Age rating:** 4+, with no user-generated content shared publicly.
+- **Screenshots:** 6.9" iPhone (1320 × 2868). Check App Store Connect for the sizes it currently requires. Use the Debug build with the StoreKit configuration.
+- **Age rating:** answer the questionnaire honestly, including its AI-assistant questions; no user content is shared publicly.
 - **Encryption:** `ITSAppUsesNonExemptEncryption = NO` is already in Info.plist; the app uses only HTTPS.

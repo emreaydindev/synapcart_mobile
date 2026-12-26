@@ -28,14 +28,6 @@ struct SynapCartApp: App {
 final class AppDelegate: NSObject, UIApplicationDelegate {
     weak var app: AppState?
 
-    func application(
-        _ application: UIApplication,
-        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
-    ) -> Bool {
-        PushManager.configureFirebaseIfAvailable()
-        return true
-    }
-
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         Task { @MainActor in self.app?.push.didRegister(apnsToken: deviceToken) }
     }
