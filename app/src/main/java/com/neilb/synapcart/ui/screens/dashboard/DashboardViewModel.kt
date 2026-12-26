@@ -114,6 +114,13 @@ class DashboardViewModel @Inject constructor(
     private val _showAiConsent = MutableStateFlow(false)
     val showAiConsent: StateFlow<Boolean> = _showAiConsent.asStateFlow()
 
+    private val needsVerification: StateFlow<Boolean?> = sessionManager.needsEmailVerification
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** The "verify your email" sheet is open; the message waits in the input field. */
+    private val _showVerifyEmail = MutableStateFlow(false)
+    val showVerifyEmail: StateFlow<Boolean> = _showVerifyEmail.asStateFlow()
+
     private val _quota = MutableStateFlow<QuotaState?>(null)
     val quota: StateFlow<QuotaState?> = _quota.asStateFlow()
 
@@ -197,7 +204,21 @@ class DashboardViewModel @Inject constructor(
 
     fun handleSendMessage() {
         if (_inputText.value.isBlank() || isProcessing) return
+        when {
+            needsVerification.value == true -> _showVerifyEmail.value = true
+            aiConsent.value == false -> _showAiConsent.value = true
+            else -> sendMessage()
+        }
+    }
+
+    fun onEmailVerified() {
+        _showVerifyEmail.value = false
+        // Not through handleSendMessage: the cached flag may still be on its way. The server checks both.
         if (aiConsent.value == false) _showAiConsent.value = true else sendMessage()
+    }
+
+    fun onVerifyEmailDismissed() {
+        _showVerifyEmail.value = false
     }
 
     fun onAiConsentGranted() {
@@ -240,11 +261,11 @@ class DashboardViewModel @Inject constructor(
         chatStreamRepository.streamAgent(sessionId, text)
             .catch { e ->
                 answered = true
-                if (e is ApiException.AiConsentRequired) {
+                if (e is ApiException.AiConsentRequired || e is ApiException.EmailUnverified) {
                     // Nothing was sent: put the message back and ask.
                     _messages.update { it.dropLast(1) }
                     _inputText.value = text
-                    _showAiConsent.value = true
+                    if (e is ApiException.EmailUnverified) _showVerifyEmail.value = true else _showAiConsent.value = true
                 } else {
                     onSendFailure(e, R.string.error_generic)
                 }

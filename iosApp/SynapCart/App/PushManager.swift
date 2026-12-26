@@ -1,10 +1,11 @@
 import FirebaseCore
+import FirebaseCrashlytics
 import FirebaseMessaging
 import Shared
 import UIKit
 import UserNotifications
 
-/// Price-alert push notifications through Firebase Cloud Messaging (APNs key uploaded to Firebase).
+/// Firebase setup (Crashlytics too) and price-alert push notifications through Firebase Cloud Messaging (APNs key uploaded to Firebase).
 /// Without `GoogleService-Info.plist` in the bundle Firebase isn't configured and this is a no-op,
 /// like Android without google-services.json.
 @MainActor
@@ -20,6 +21,7 @@ final class PushManager: NSObject {
     nonisolated private static func configureFirebaseIfAvailable() {
         guard !firebaseConfigured, Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else { return }
         FirebaseApp.configure()
+        Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(!AppConfig.isDebug)
         firebaseConfigured = true
     }
 

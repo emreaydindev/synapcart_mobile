@@ -78,7 +78,7 @@
     <string name="premium_feature_deep_title">Derin analiz</string>
     <string name="premium_feature_deep_body">Arama başına 8 ürün ve daha güçlü bir yapay zeka modeli.</string>
     <string name="premium_feature_alerts_title">Fiyat alarmları</string>
-    <string name="premium_feature_alerts_body">Favorin hedef fiyata düşünce bildirim al.</string>
+    <string name="premium_feature_alerts_body">10 favorine kadar: hedef fiyata düşünce bildirim al.</string>
     <string name="premium_feature_compare_title">Ürün karşılaştırma</string>
     <string name="premium_feature_compare_body">2–4 ürünü yan yana koy, yapay zeka kazananı söylesin.</string>
     <string name="premium_feature_history_title">Sınırsız geçmiş</string>
@@ -277,4 +277,17 @@
     <string name="web_path_privacy">privacy</string>
     <string name="web_path_terms">terms</string>
     <string name="web_path_support">support</string>
+    <!-- Email verification and required update -->
+    <string name="verify_email_title">E-postanı doğrula</string>
+    <string name="verify_email_body">%1$s adresine bir doğrulama bağlantısı gönderdik. Asistanı kullanmak için bağlantıyı aç. E-postayı göremiyorsan spam klasörüne bak.</string>
+    <string name="verify_email_body_short">E-posta adresine bir doğrulama bağlantısı gönderdik. Asistanı kullanmak için bağlantıyı aç.</string>
+    <string name="verify_email_done">Doğruladım</string>
+    <string name="verify_email_resend">Bağlantıyı tekrar gönder</string>
+    <string name="verify_email_sent">Bağlantı e-posta adresine gönderildi.</string>
+    <string name="verify_email_not_yet">E-posta adresin henüz doğrulanmadı. E-postadaki bağlantıyı aç ve doğrula.</string>
+    <string name="verify_email_needed">Önce e-posta adresini doğrulamalısın.</string>
+    <string name="update_required_title">Güncelleme gerekli</string>
+    <string name="update_required_body">SynapCart’ın bu sürümü artık desteklenmiyor. Devam etmek için uygulamayı güncelle.</string>
+    <string name="update_required_action">Şimdi güncelle</string>
+    <string name="update_required_no_store">Uygulama mağazanı açıp SynapCart’ı güncelle.</string>
 </resources>

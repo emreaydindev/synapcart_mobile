@@ -34,31 +34,32 @@ Packages keep the pre-KMP Android names, so Android imports are unchanged.
   - `SynapJson` keeps explicit nulls, so `FavoriteUpdateRequest(null)` sends `target_price: null` to clear an alert.
   - `UserProfile.planSource` is `google` or `apple`.
 - **`data/remote/SynapCartApi.kt`:** the Ktor client (OkHttp engine on Android, Darwin on iOS) covering every endpoint.
-  - It adds `Authorization: Bearer` except on `auth/` paths.
+  - It adds `Authorization: Bearer` except on `auth/` paths, and `Accept-Language` with the UI language, so the server's `detail` arrives in it.
   - On a 401 to an authenticated call it clears the session and fires `SessionEvents.expired`, unless a fresh login raced it.
   - Non-2xx responses throw `ApiException.fromHttp`.
   - `streamAgent()` posts to `chat/agent/{id}/stream` and parses SSE `data:` lines into `AgentStreamEvent`, stopping after a final status.
   - The request timeout is 120 s.
-- **`data/remote/ApiException.kt`:** typed failures `Network(cause)`, `Unauthorized`, `QuotaExceeded(code)` (402: `quota_exceeded` / `premium_required` / `history_locked`), `AiConsentRequired` (403 `ai_consent_required`), `RateLimited`, `Http(code)` and `Validation(reason)`.
+- **`data/remote/ApiException.kt`:** typed failures `Network(cause)`, `Unauthorized`, `QuotaExceeded(code)` (402: `quota_exceeded` / `premium_required` / `history_locked`), `AiConsentRequired` (403 `ai_consent_required`), `EmailUnverified` (403 `email_unverified`), `RateLimited`, `Http(code)` and `Validation(reason)`.
   - `safeApiCall {}` wraps results in `kotlin.Result`.
   - There are no string resources here. Android maps exceptions to text in `app/.../data/remote/ApiErrors.kt` (`uiText`, `toUiText`, `validationRes`); iOS does it in `iosApp/.../Core/Interop.swift` (`userMessage`).
 - **`data/repository/*`:**
   - Auth, User, Favorites (the shared in-memory cache behind `favorites` / `favoriteLinks`), SynapCart (sessions, messages, compare) and ChatStream.
-  - `PlatformHooks` keeps platform work native: `beforeSignOut` unregisters the FCM token, `onProfileLoaded` applies the Android app locale.
+  - `PlatformHooks` keeps platform work native: `beforeSignOut` unregisters the FCM token, `onProfileLoaded` applies the Android app locale, `currentLanguage` returns the UI language.
   - `UserRepository.applyProfile` caches a profile returned by store verification.
 - **`domain/*`:** repository interfaces, `ChatMessage`, and use cases grouped into `*UseCases`. Validation reasons are the `util/ValidationReasons` constants.
 - **`util/SessionManager.kt`:** Preferences DataStore (KMP), created by `createSessionDataStore(path)`.
   - Android keeps the old file `files/datastore/synapcart_prefs.preferences_pb`; iOS uses `Application Support/session/`, which is excluded from backups.
+  - On iOS the token itself is in the Keychain (`SecureTokenStore`, implemented by `Core/KeychainTokenStore.swift`). A token from an older version is moved there, a token left by a deleted app is dropped, and the file is the fallback when the Keychain fails.
   - Create exactly one instance per process.
   - `SessionEvents` lives in the same file.
-  - `aiConsent` caches the account's AI consent from the last profile (null = not loaded). A 403 `ai_consent_required` sets it to false.
-- **`util/Rules.kt`:** `PasswordPolicy` (8–72 bytes, letters and digits, mirroring the backend), `parseServerTimestamp`, `parsePriceInput`, `suggestTargetPrice` and `sessionGroupOf` (kotlinx-datetime).
-- **`shared/SynapCart.kt`:** the composition root (API, session, plan, repositories).
+  - `aiConsent` caches the account's AI consent from the last profile (null = not loaded). A 403 `ai_consent_required` sets it to false. `needsEmailVerification` works the same way (403 `email_unverified` sets it to true).
+- **`util/Rules.kt`:** `PasswordPolicy` (8–72 bytes, letters and digits, mirroring the backend), `parseServerTimestamp`, `parsePriceInput`, `suggestTargetPrice`, `isOlderVersion` and `sessionGroupOf` (kotlinx-datetime).
+- **`shared/SynapCart.kt`:** the composition root (API, session, plan, repositories). `requiredUpdate` asks the server at launch whether this version is still supported; if not, both apps show only `UpdateRequired…`.
 - **`shared/SynapCartClient.kt`:** the Swift facade.
   - Repositories return `Result` and expose `Flow`s, neither of which exports to Swift, so this class offers `@Throws suspend` functions (Swift `async throws`) and callback-based `watch*`/`streamAgent`, which return a `WatchHandle` to cancel.
   - Callbacks run on `Dispatchers.Main`.
   - It also handles `verifyApplePurchase` and iOS device tokens.
-- **`iosMain/.../IosPlatform.kt`:** `createSynapCartClient(baseUrl, hooks, logRequests)` (Swift: `IosPlatformKt.createSynapCartClient`) and the `IosHooks` protocol.
+- **`iosMain/.../IosPlatform.kt`:** `createSynapCartClient(baseUrl, hooks, tokenStore, logRequests)` (Swift: `IosPlatformKt.createSynapCartClient`) and the `IosHooks` protocol.
 - **Tests:** `commonTest/SharedTest.kt` runs Ktor `MockEngine` with an in-memory DataStore. Use `realTimeTest {}`, not bare `runTest`, because virtual time fires Ktor's `HttpTimeout` instantly.
 
 ## iOS app (`iosApp/`)
@@ -66,7 +67,7 @@ Packages keep the pre-KMP Android names, so Android imports are unchanged.
 - **Project:** XcodeGen `project.yml`; `SynapCart.xcodeproj` is generated and gitignored.
   - Configurations: Debug (`http://localhost:8001/`), Staging (`staging-api`), Release (`api.`). Values come from `Configs/*.xcconfig` → Info.plist (`SynapAPIBaseURL`, `SynapWebURL`, `SynapPremium*`) → `AppConfig.swift`.
   - A pre-build script runs `./gradlew :shared:embedAndSignAppleFrameworkForXcode`; the Staging configuration sets `KOTLIN_FRAMEWORK_BUILD_TYPE=release`.
-  - Firebase Messaging comes from SPM.
+  - Firebase Messaging and Crashlytics come from SPM. A post-build script uploads the dSYMs, except in Debug or without `GoogleService-Info.plist`.
 - **`App/AppState.swift`:** `@Observable` root state.
   - It holds the route (launching / onboarding / auth / main), toasts, the paywall flag, deep-link reset tokens, a pending product link from push, and mirrors of the plan, favorites and currency.
   - Mirrored values come from `client.watch*`.
@@ -76,6 +77,7 @@ Packages keep the pre-KMP Android names, so Android imports are unchanged.
   - Every verified transaction (purchase, `Transaction.updates`, `currentEntitlements` at sign-in, restore via `AppStore.sync`) goes to `client.verifyApplePurchase(jws)`. The transaction is `finish()`ed only after the server accepts it.
   - `Resources/Configuration.storekit` is attached to the Debug run scheme.
 - **`App/PushManager.swift`:**
+  - Crash reports are collected in every configuration except Debug.
   - Firebase is configured only if `GoogleService-Info.plist` is bundled; otherwise push is a no-op.
   - The APNs token is passed to FCM, and the FCM token is sent via `registerDeviceToken` with `platform=ios`.
   - Firebase is configured in `PushManager.init`, because SwiftUI creates `AppState` before the app delegate runs.
@@ -89,6 +91,7 @@ Packages keep the pre-KMP Android names, so Android imports are unchanged.
   - Favorites (select up to 4 to compare), Compare, Paywall (the terms Apple requires, EULA and privacy links, restore, manage subscription);
   - Profile (preferences, change password, AI consent, in-app account deletion, legal links).
   - AI (`Features/AI/`): `AiConsentView`, opened with `app.requestAiConsent {}` before the first message or comparison and from Profile, and `ReportAnswerButton` under every AI answer. Android has the same two in `ui/screens/ai/`. Any new AI feature needs both.
+  - Email verification: `VerifyEmailView` (Android `ui/screens/auth/VerifyEmailSheet`) opens before the first message of an unverified free account. The message stays in the input and is sent once the address is verified.
 - **Web links:** the privacy, terms and support paths are the translated strings `web_path_*` (`privacy` / `en/privacy`), on both platforms.
 - **Strings:** `Resources/Localizable.xcstrings` is generated from the Android `strings.xml` (Turkish source plus English) by `scripts/generate_resources.py`. iOS-only strings live in that script's `IOS_STRINGS`. Swift uses `L("key")`, `L("key", args…)` and `LP("plural", count:, args…)`, and the keys are the Android resource names. The UI language follows iOS per-app settings; the profile language drives assistant replies and emails.
 - **Design:** `Design/Theme.swift` holds the `Synap` colors (same tokens as Android `SynapColors` and the web), Plus Jakarta Sans and button styles; `Design/Components.swift` holds the shared views.
@@ -111,13 +114,13 @@ Packages keep the pre-KMP Android names, so Android imports are unchanged.
   - The `obfuscatedAccountId` is the user id.
   - Each purchase goes to `SynapCartApi.verifyGooglePurchase`, then is acknowledged, then `/user/me` is refreshed.
   - The product and base-plan ids in `app/build.gradle.kts` are placeholders.
-- **Push** (`data/push`): FCM. The `google-services` plugin is applied only when `app/google-services.json` exists; device tokens are registered with `platform=android`.
-- **Deep links:** `https://synapcart.emreaydin.dev/reset-password?token=…` (App Links, verified by the web's `assetlinks.json`) and `synapcart://reset-password?token=…`, declared in `AndroidManifest.xml` and in the NavHost `navDeepLink`s.
+- **Push** (`data/push`): FCM. The `google-services` and Crashlytics plugins are applied only when `app/google-services.json` exists; device tokens are registered with `platform=android`.
+- **Deep links:** `https://synapcart.emreaydin.dev/reset-password?token=…` and `/en/reset-password?token=…` (App Links, verified by the web's `assetlinks.json`) and `synapcart://reset-password?token=…`, declared in `AndroidManifest.xml` and in the NavHost `navDeepLink`s.
 - **Release:** `proguard-rules.pro` only needs line-number rules, because kotlinx.serialization, Ktor and DataStore ship consumer rules. Release signing comes from `keystore.properties`.
 - **Tests:** `app/src/test` holds `PremiumLogicTest`, `UtilTest` and `UiLogicTest` (chat markdown, session groups, `ApiException.uiText`, `AppLocale`). Network and SSE tests live in `shared`.
 
 ## Conventions
 
 - All user-facing text lives in string resources: Turkish by default (`res/values`), English in `values-en`. iOS gets the same keys through the generator, so add new strings to Android first and rerun the script.
-- Plan limits (Free: 5 messages a day, 3 products, the 10 newest chats; Premium: 100, 8, unlimited) appear in the Android strings, the iOS paywall table, the web `lib/site.ts` and the backend `src/services/plan.ts`. Change them together.
+- Plan limits (Free: 5 messages a day, 3 products, the 10 newest chats; Premium: 100, 8, unlimited, 10 price alerts) appear in the Android strings, the iOS paywall table, the web `lib/site.ts` and the backend `src/services/plan.ts`. Change them together.
 - Keep the SSE field names in sync with the backend's `services/agent.ts`.

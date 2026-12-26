@@ -9,9 +9,15 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okio.Path.Companion.toPath
 
 /** File name of the preferences store; Android keeps it at `files/datastore/<name>` as before. */
@@ -26,15 +32,23 @@ fun createSessionDataStore(path: String): DataStore<Preferences> =
     PreferenceDataStoreFactory.createWithPath(produceFile = { path.toPath() })
 
 /** Session and device preferences: JWT, user name, language, currency, plan and onboarding flags. */
-class SessionManager(private val dataStore: DataStore<Preferences>) {
+class SessionManager(
+    private val dataStore: DataStore<Preferences>,
+    /** Where the token goes instead of the preferences file (the iOS Keychain); null = the file. */
+    private val secureStore: SecureTokenStore? = null
+) {
 
     companion object {
         private val ACCESS_TOKEN_KEY = stringPreferencesKey("access_token")
+
+        /** The token is in [secureStore]. Missing after a reinstall, when the Keychain still has the old token. */
+        private val TOKEN_SECURED_KEY = booleanPreferencesKey("token_secured")
         private val USER_NAME_KEY = stringPreferencesKey("user_name")
         private val CURRENCY_KEY = stringPreferencesKey("currency")
         private val LANGUAGE_KEY = stringPreferencesKey("language")
         private val PLAN_KEY = stringPreferencesKey("plan")
         private val AI_CONSENT_KEY = booleanPreferencesKey("ai_consent")
+        private val NEEDS_VERIFICATION_KEY = booleanPreferencesKey("needs_email_verification")
         private val ONBOARDING_COMPLETED_KEY = booleanPreferencesKey("onboarding_completed")
         private val NOTIFICATION_PROMPT_KEY = booleanPreferencesKey("notification_prompt_shown")
 
@@ -42,11 +56,49 @@ class SessionManager(private val dataStore: DataStore<Preferences>) {
         const val DEFAULT_LANGUAGE = "tr"
     }
 
-    suspend fun saveAuthToken(token: String, userName: String?) {
+    private val tokenLock = Mutex()
+    private val secureToken = MutableStateFlow<String?>(null)
+    private var secureTokenLoaded = false
+
+    private suspend fun loadSecureToken(store: SecureTokenStore) = tokenLock.withLock {
+        if (secureTokenLoaded) return@withLock
+        val preferences = dataStore.data.first()
+        val inFile = preferences[ACCESS_TOKEN_KEY]
+        if (inFile != null) {
+            // Saved by an older version, or the Keychain was unavailable: move it now.
+            if (store.write(inFile)) {
+                dataStore.edit {
+                    it.remove(ACCESS_TOKEN_KEY)
+                    it[TOKEN_SECURED_KEY] = true
+                }
+            }
+            secureToken.value = inFile
+            secureTokenLoaded = true
+        } else if (preferences[TOKEN_SECURED_KEY] == true) {
+            // Null when the device is still locked after a restart; try again on the next read.
+            secureToken.value = store.read()
+            secureTokenLoaded = secureToken.value != null
+        } else {
+            store.delete()
+            secureTokenLoaded = true
+        }
+    }
+
+    suspend fun saveAuthToken(token: String, userName: String?) = tokenLock.withLock {
+        val secured = secureStore?.write(token) == true
+        secureToken.value = token
+        secureTokenLoaded = true
         dataStore.edit { preferences ->
-            preferences[ACCESS_TOKEN_KEY] = token
+            if (secured) {
+                preferences.remove(ACCESS_TOKEN_KEY)
+                preferences[TOKEN_SECURED_KEY] = true
+            } else {
+                preferences[ACCESS_TOKEN_KEY] = token
+                preferences.remove(TOKEN_SECURED_KEY)
+            }
             if (!userName.isNullOrBlank()) preferences[USER_NAME_KEY] = userName
         }
+        Unit
     }
 
     suspend fun saveOnboardingCompleted(isCompleted: Boolean) {
@@ -55,7 +107,12 @@ class SessionManager(private val dataStore: DataStore<Preferences>) {
 
     val isOnboardingCompleted: Flow<Boolean> = dataStore.data.map { it[ONBOARDING_COMPLETED_KEY] ?: false }
 
-    val authToken: Flow<String?> = dataStore.data.map { it[ACCESS_TOKEN_KEY] }
+    val authToken: Flow<String?> = secureStore?.let { store ->
+        flow {
+            loadSecureToken(store)
+            emitAll(secureToken)
+        }
+    } ?: dataStore.data.map { it[ACCESS_TOKEN_KEY] }
 
     val userName: Flow<String?> = dataStore.data.map { it[USER_NAME_KEY] }
 
@@ -82,6 +139,15 @@ class SessionManager(private val dataStore: DataStore<Preferences>) {
         }
     }
 
+    /** The server wants the email verified before the assistant works; null until a profile was loaded. */
+    val needsEmailVerification: Flow<Boolean?> = dataStore.data.map { it[NEEDS_VERIFICATION_KEY] }
+
+    suspend fun saveNeedsEmailVerification(needed: Boolean?) {
+        dataStore.edit { preferences ->
+            if (needed == null) preferences.remove(NEEDS_VERIFICATION_KEY) else preferences[NEEDS_VERIFICATION_KEY] = needed
+        }
+    }
+
     /** Device-level: the notification permission prompt was already shown once. */
     val notificationPromptShown: Flow<Boolean> = dataStore.data.map { it[NOTIFICATION_PROMPT_KEY] ?: false }
 
@@ -104,14 +170,20 @@ class SessionManager(private val dataStore: DataStore<Preferences>) {
      * Signs the user out. Device-level settings (onboarding done, language) survive so a
      * returning user isn't sent through onboarding again.
      */
-    suspend fun clearSession() {
+    suspend fun clearSession() = tokenLock.withLock {
+        secureStore?.delete()
+        secureToken.value = null
+        secureTokenLoaded = true
         dataStore.edit { preferences ->
             preferences.remove(ACCESS_TOKEN_KEY)
+            preferences.remove(TOKEN_SECURED_KEY)
             preferences.remove(USER_NAME_KEY)
             preferences.remove(CURRENCY_KEY)
             preferences.remove(PLAN_KEY)
             preferences.remove(AI_CONSENT_KEY)
+            preferences.remove(NEEDS_VERIFICATION_KEY)
         }
+        Unit
     }
 }
 

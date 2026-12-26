@@ -36,11 +36,12 @@ If you change the bundle id, update `iosApp/Configs/Base.xcconfig`, `iosApp/fast
    - `ASC_KEY_CONTENT` (the `.p8` file, base64-encoded).
 5. Optional, for faster status refreshes: create an **In-App Purchase** key and set it on the backend with `wrangler secret put APPLE_ISSUER_ID / APPLE_KEY_ID / APPLE_PRIVATE_KEY`.
 
-## 3. Firebase (price-alert push)
+## 3. Firebase (price-alert push and crash reports)
 
 1. In the Firebase project used for Android, **add an iOS app** with the same bundle id.
 2. Download `GoogleService-Info.plist` and put it in `iosApp/SynapCart/Resources/` (gitignored). For CI, store it base64-encoded as the secret `GOOGLE_SERVICE_INFO_PLIST`.
 3. In Firebase, go to **Project settings → Cloud Messaging → Apple app configuration** and upload an **APNs Auth Key** (.p8, created under Keys in the developer portal).
+   Also open **Crashlytics** in the Firebase console and turn it on. Archive builds upload their dSYMs by themselves.
 4. The backend already sends FCM v1 messages with an APNs payload; nothing changes there.
 
 ## 4. Build and TestFlight
@@ -62,7 +63,7 @@ Builds must use Xcode 26 or later (the App Store requires the iOS 26 SDK).
 
 - **Privacy Policy URL:** `https://synapcart.emreaydin.dev/privacy` (Turkish listing), `https://synapcart.emreaydin.dev/en/privacy` (English listing)
 - **Support URL:** `https://synapcart.emreaydin.dev/support`
-- **App Privacy:** match `PrivacyInfo.xcprivacy`. Declare email, name, user ID, user content (chat messages and reported answers), product interaction (favorites), purchase history and device ID (push token), all for App Functionality, linked to the user, and with no tracking.
+- **App Privacy:** match `PrivacyInfo.xcprivacy`. Declare email, name, user ID, user content (chat messages and reported answers), product interaction (favorites), purchase history and device ID (push token), all for App Functionality, linked to the user, and with no tracking. Also declare crash data (Firebase Crashlytics): App Functionality, **not** linked, no tracking.
 - **Account deletion:** the app deletes the account in-app (Profile → Delete my account), and web deletion is available at `/delete-account`.
 - **Review notes:**
   - Give a demo account (create one on staging/production) and explain that the assistant searches Google Shopping through SerpAPI.

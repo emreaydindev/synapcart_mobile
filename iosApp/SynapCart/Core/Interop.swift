@@ -27,6 +27,7 @@ extension ApiException {
         case is ApiException.Unauthorized: return L("error_unauthorized")
         case is ApiException.QuotaExceeded: return L("error_quota")
         case is ApiException.AiConsentRequired: return L("ai_consent_needed")
+        case is ApiException.EmailUnverified: return L("verify_email_needed")
         case is ApiException.RateLimited: return L("error_rate_limited")
         case let validation as ApiException.Validation: return L(Self.validationKey(validation.reason))
         default: return L(fallback)

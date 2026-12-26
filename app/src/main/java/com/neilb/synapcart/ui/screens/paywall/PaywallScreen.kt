@@ -98,7 +98,7 @@ fun PaywallScreen(viewModel: PaywallViewModel, onNavigateBack: () -> Unit) {
         PlanRow(R.string.paywall_row_messages, "5", "100"),
         PlanRow(R.string.paywall_row_products, "3", "8"),
         PlanRow(R.string.paywall_row_deep, null, included),
-        PlanRow(R.string.paywall_row_alerts, null, included),
+        PlanRow(R.string.paywall_row_alerts, null, "10"),
         PlanRow(R.string.paywall_row_compare, null, included),
         PlanRow(R.string.paywall_row_history, stringResource(R.string.paywall_history_free), unlimited)
     )

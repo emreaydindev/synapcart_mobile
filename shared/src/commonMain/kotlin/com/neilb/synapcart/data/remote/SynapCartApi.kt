@@ -4,6 +4,7 @@ import com.neilb.synapcart.data.model.AccountDeleteRequest
 import com.neilb.synapcart.data.model.AddFavoriteRequest
 import com.neilb.synapcart.data.model.AgentStreamEvent
 import com.neilb.synapcart.data.model.AnswerReportRequest
+import com.neilb.synapcart.data.model.AppConfigResponse
 import com.neilb.synapcart.data.model.AppleVerifyRequest
 import com.neilb.synapcart.data.model.AuthResponse
 import com.neilb.synapcart.data.model.ChatMessageResponse
@@ -76,7 +77,9 @@ class SynapCartApi(
     private val sessionEvents: SessionEvents,
     engine: HttpClientEngine = defaultHttpEngine(),
     /** Debug builds only: logs requests with the Authorization header redacted (never bodies). */
-    logRequests: Boolean = false
+    logRequests: Boolean = false,
+    /** The app's UI language; the server answers with errors in it. */
+    private val language: () -> String? = { null }
 ) {
     private val base = baseUrl.trimEnd('/')
 
@@ -100,6 +103,7 @@ class SynapCartApi(
     private suspend fun HttpRequestBuilder.prepare(method: HttpMethod, path: String): String? {
         this.method = method
         url("$base/api/v1/$path")
+        language()?.let { headers[HttpHeaders.AcceptLanguage] = it }
         if (path.startsWith("auth/")) return null
         val token = sessionManager.authToken.firstOrNull()?.takeIf { it.isNotBlank() } ?: return null
         bearerAuth(token)
@@ -120,6 +124,7 @@ class SynapCartApi(
         val error = ApiException.fromHttp(response.status.value, runCatching { response.bodyAsText() }.getOrNull())
         // Withdrawn on another device: forget the cached consent so the app asks again.
         if (error is ApiException.AiConsentRequired) sessionManager.saveAiConsent(false)
+        if (error is ApiException.EmailUnverified) sessionManager.saveNeedsEmailVerification(true)
         throw error
     }
 
@@ -245,6 +250,11 @@ class SynapCartApi(
         send(HttpMethod.Delete, "user/me", request)
     }
 
+    /** Sends the verification link again (the server skips it if one was sent in the last two minutes). */
+    suspend fun resendVerificationEmail() {
+        send(HttpMethod.Post, "user/me/verify-email")
+    }
+
     /** Registers this device's FCM token for price alerts (idempotent). */
     suspend fun registerDeviceToken(request: DeviceTokenRequest) {
         send(HttpMethod.Post, "user/me/device-token", request)
@@ -253,6 +263,10 @@ class SynapCartApi(
     suspend fun unregisterDeviceToken(request: DeviceTokenRequest) {
         send(HttpMethod.Delete, "user/me/device-token", request)
     }
+
+    // --- App config ---
+
+    suspend fun getAppConfig(): AppConfigResponse = call(HttpMethod.Get, "app-config")
 
     // --- Billing ---
 

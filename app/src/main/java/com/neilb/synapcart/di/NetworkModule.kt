@@ -42,6 +42,8 @@ object NetworkModule {
 
             override suspend fun onProfileLoaded(language: String?) =
                 withContext(Dispatchers.Main) { AppLocale.apply(language) }
+
+            override fun currentLanguage() = AppLocale.current()
         }
         return SynapCart(
             baseUrl = BuildConfig.BASE_URL,

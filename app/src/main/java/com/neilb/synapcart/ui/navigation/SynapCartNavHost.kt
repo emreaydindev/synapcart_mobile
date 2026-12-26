@@ -177,6 +177,7 @@ fun SynapCartNavHost(
             arguments = listOf(navArgument("token") { type = NavType.StringType; nullable = true }),
             deepLinks = listOf(
                 navDeepLink { uriPattern = "https://synapcart.emreaydin.dev/reset-password?token={token}" },
+                navDeepLink { uriPattern = "https://synapcart.emreaydin.dev/en/reset-password?token={token}" },
                 navDeepLink { uriPattern = "synapcart://reset-password?token={token}" }
             )
         ) {

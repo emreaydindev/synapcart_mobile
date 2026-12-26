@@ -6,6 +6,7 @@ import com.neilb.synapcart.data.model.AppleVerifyRequest
 import com.neilb.synapcart.data.model.CompareResponse
 import com.neilb.synapcart.data.model.DeviceTokenRequest
 import com.neilb.synapcart.data.model.FavoriteResponse
+import com.neilb.synapcart.data.model.PlatformConfig
 import com.neilb.synapcart.data.model.ProductDTO
 import com.neilb.synapcart.data.model.SessionResponse
 import com.neilb.synapcart.data.model.UserProfile
@@ -80,6 +81,13 @@ class SynapCartClient(val core: SynapCart) {
     /** The account's AI consent (null until a profile was loaded). */
     fun watchAiConsent(onChange: (Boolean?) -> Unit): WatchHandle = watch(core.session.aiConsent, onChange)
 
+    /** Whether the server wants the email verified first (null until a profile was loaded). */
+    fun watchNeedsEmailVerification(onChange: (Boolean?) -> Unit): WatchHandle = watch(core.session.needsEmailVerification, onChange)
+
+    /** Non-null when this app version is too old for the server. */
+    @Throws(Exception::class)
+    suspend fun requiredUpdate(version: String): PlatformConfig? = core.requiredUpdate("ios", version)
+
     // --- Auth (with the same client-side validation as Android) ---
 
     @Throws(Exception::class)
@@ -110,6 +118,9 @@ class SynapCartClient(val core: SynapCart) {
 
     @Throws(Exception::class)
     suspend fun setAiConsent(consent: Boolean): UserProfile = core.user.setAiConsent(consent).unwrap()
+
+    @Throws(Exception::class)
+    suspend fun resendVerificationEmail() = core.user.resendVerificationEmail().unwrap()
 
     @Throws(Exception::class)
     suspend fun changePassword(currentPassword: String, newPassword: String) =

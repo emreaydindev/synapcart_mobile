@@ -17,7 +17,11 @@ import com.neilb.synapcart.domain.repository.AuthRepository
 import com.neilb.synapcart.domain.repository.FavoritesRepository
 import com.neilb.synapcart.domain.repository.SynapCartRepository
 import com.neilb.synapcart.domain.repository.UserRepository
+import com.neilb.synapcart.data.model.PlatformConfig
+import com.neilb.synapcart.data.remote.safeApiCall
+import com.neilb.synapcart.util.SecureTokenStore
 import com.neilb.synapcart.util.SessionEvents
+import com.neilb.synapcart.util.isOlderVersion
 import com.neilb.synapcart.util.SessionManager
 import io.ktor.client.engine.HttpClientEngine
 
@@ -30,15 +34,26 @@ class SynapCart(
     dataStore: DataStore<Preferences>,
     hooks: PlatformHooks = NoPlatformHooks,
     engine: HttpClientEngine = defaultHttpEngine(),
-    logRequests: Boolean = false
+    logRequests: Boolean = false,
+    secureStore: SecureTokenStore? = null
 ) {
-    val session = SessionManager(dataStore)
+    val session = SessionManager(dataStore, secureStore)
     val sessionEvents = SessionEvents()
-    val api = SynapCartApi(baseUrl, session, sessionEvents, engine, logRequests)
+    val api = SynapCartApi(baseUrl, session, sessionEvents, engine, logRequests, hooks::currentLanguage)
     val plan = UserPlanRepository()
     val favorites: FavoritesRepository = FavoritesRepositoryImpl(api, session)
     val chat: SynapCartRepository = SynapCartRepositoryImpl(api)
     val stream: ChatStreamRepository = ChatStreamRepositoryImpl(api)
     val user: UserRepository = UserRepositoryImpl(api, session, favorites, plan, hooks)
     val auth: AuthRepository = AuthRepositoryImpl(api, session, favorites, plan, hooks)
+
+    /**
+     * Non-null when the server no longer supports this app version; the app then only offers the
+     * store page. Any failure (offline, older server) lets the app start normally.
+     */
+    suspend fun requiredUpdate(platform: String, version: String): PlatformConfig? {
+        val config = safeApiCall { api.getAppConfig() }.getOrNull() ?: return null
+        val mine = (if (platform == "ios") config.ios else config.android) ?: return null
+        return mine.takeIf { isOlderVersion(version, it.minVersion ?: return null) }
+    }
 }

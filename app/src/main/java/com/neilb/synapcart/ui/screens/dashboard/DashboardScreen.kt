@@ -101,6 +101,7 @@ import com.neilb.synapcart.ui.components.SynapScaffold
 import com.neilb.synapcart.ui.components.SynapTopBar
 import com.neilb.synapcart.ui.components.TextInputDialog
 import com.neilb.synapcart.ui.screens.ai.AiConsentSheet
+import com.neilb.synapcart.ui.screens.auth.VerifyEmailSheet
 import com.neilb.synapcart.ui.screens.ai.ReportAnswerButton
 import com.neilb.synapcart.ui.theme.Dimens
 import com.neilb.synapcart.ui.theme.SynapColors
@@ -134,6 +135,7 @@ fun DashboardScreen(
     val isPremium by viewModel.isPremium.collectAsStateWithLifecycle()
     val quota by viewModel.quota.collectAsStateWithLifecycle()
     val showAiConsent by viewModel.showAiConsent.collectAsStateWithLifecycle()
+    val showVerifyEmail by viewModel.showVerifyEmail.collectAsStateWithLifecycle()
     val isProcessing = agentPhase != null
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -151,6 +153,10 @@ fun DashboardScreen(
 
     if (showAiConsent) {
         AiConsentSheet(onGranted = viewModel::onAiConsentGranted, onDismiss = viewModel::onAiConsentDismissed)
+    }
+
+    if (showVerifyEmail) {
+        VerifyEmailSheet(onVerified = viewModel::onEmailVerified, onDismiss = viewModel::onVerifyEmailDismissed)
     }
 
     fun closeDrawerThen(action: () -> Unit) {

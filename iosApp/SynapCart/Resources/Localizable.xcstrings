@@ -3679,13 +3679,13 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Favorin hedef fiyata düşünce bildirim al."
+            "value": "10 favorine kadar: hedef fiyata düşünce bildirim al."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Get notified when a favorite drops to your target price."
+            "value": "For up to 10 favorites: get notified at your target price."
           }
         }
       }
@@ -4808,6 +4808,210 @@
           "stringUnit": {
             "state": "translated",
             "value": "Compare smartwatches for running"
+          }
+        }
+      }
+    },
+    "update_required_action": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şimdi güncelle"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update now"
+          }
+        }
+      }
+    },
+    "update_required_body": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SynapCart’ın bu sürümü artık desteklenmiyor. Devam etmek için uygulamayı güncelle."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version of SynapCart is no longer supported. Update the app to continue."
+          }
+        }
+      }
+    },
+    "update_required_no_store": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama mağazanı açıp SynapCart’ı güncelle."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open your app store and update SynapCart."
+          }
+        }
+      }
+    },
+    "update_required_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güncelleme gerekli"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update required"
+          }
+        }
+      }
+    },
+    "verify_email_body": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ adresine bir doğrulama bağlantısı gönderdik. Asistanı kullanmak için bağlantıyı aç. E-postayı göremiyorsan spam klasörüne bak."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We sent a verification link to %1$@. Open it to use the assistant. If you can't see the email, check your spam folder."
+          }
+        }
+      }
+    },
+    "verify_email_body_short": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-posta adresine bir doğrulama bağlantısı gönderdik. Asistanı kullanmak için bağlantıyı aç."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We sent a verification link to your email address. Open it to use the assistant."
+          }
+        }
+      }
+    },
+    "verify_email_done": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doğruladım"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I've verified it"
+          }
+        }
+      }
+    },
+    "verify_email_needed": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce e-posta adresini doğrulamalısın."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify your email address first."
+          }
+        }
+      }
+    },
+    "verify_email_not_yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-posta adresin henüz doğrulanmadı. E-postadaki bağlantıyı aç ve doğrula."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your email isn't verified yet. Open the link in the email and confirm."
+          }
+        }
+      }
+    },
+    "verify_email_resend": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantıyı tekrar gönder"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send the link again"
+          }
+        }
+      }
+    },
+    "verify_email_sent": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı e-posta adresine gönderildi."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The link was sent to your email address."
+          }
+        }
+      }
+    },
+    "verify_email_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-postanı doğrula"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify your email"
           }
         }
       }

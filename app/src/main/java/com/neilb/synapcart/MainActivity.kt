@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.neilb.synapcart.data.model.PlatformConfig
 import com.neilb.synapcart.data.model.ProductDTO
 import com.neilb.synapcart.data.push.PushRepository
 import com.neilb.synapcart.domain.repository.FavoritesRepository
@@ -29,6 +30,8 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.navigation.compose.rememberNavController
 import com.neilb.synapcart.ui.components.LocalSnackbarHostState
 import com.neilb.synapcart.ui.navigation.SynapCartNavHost
+import com.neilb.synapcart.shared.SynapCart
+import com.neilb.synapcart.ui.screens.update.UpdateRequiredScreen
 import com.neilb.synapcart.ui.theme.SynapCartTheme
 import com.neilb.synapcart.util.SelectedProductStore
 import com.neilb.synapcart.util.SessionEvents
@@ -61,6 +64,12 @@ class MainActivity : AppCompatActivity() {
     /** Product link from a tapped price-alert notification, until the NavHost opens it. */
     private var pendingAlertLink by mutableStateOf<String?>(null)
 
+    @Inject
+    lateinit var sdk: SynapCart
+
+    /** Set when the server no longer supports this version. */
+    private var requiredUpdate by mutableStateOf<PlatformConfig?>(null)
+
     private val requestNotificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) lifecycleScope.launch { pushRepository.syncToken() }
@@ -86,9 +95,16 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        lifecycleScope.launch { requiredUpdate = sdk.requiredUpdate("android", BuildConfig.VERSION_NAME) }
+
         enableEdgeToEdge()
         setContent {
             SynapCartTheme {
+                requiredUpdate?.let {
+                    keepSplash = false
+                    UpdateRequiredScreen(it.storeUrl)
+                    return@SynapCartTheme
+                }
                 val navController = rememberNavController()
                 val snackbarHostState = remember { SnackbarHostState() }
 
