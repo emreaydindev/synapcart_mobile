@@ -13,9 +13,10 @@ enum AppConfig {
     /// Web portal: privacy, terms, support and account-deletion pages.
     static let webURL: URL = URL(string: info("SynapWebURL") ?? "") ?? URL(string: "https://synapcart.emreaydin.dev/")!
 
-    static var privacyURL: URL { webURL.appendingPathComponent("privacy") }
-    static var termsURL: URL { webURL.appendingPathComponent("terms") }
-    static var supportURL: URL { webURL.appendingPathComponent("support") }
+    // The paths are translated, so these open in the language of the app.
+    static var privacyURL: URL { webURL.appendingPathComponent(L("web_path_privacy")) }
+    static var termsURL: URL { webURL.appendingPathComponent(L("web_path_terms")) }
+    static var supportURL: URL { webURL.appendingPathComponent(L("web_path_support")) }
     /// Apple's standard EULA, required on the paywall for auto-renewable subscriptions.
     static let appleEULA = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
 

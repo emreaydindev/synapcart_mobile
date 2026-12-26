@@ -89,6 +89,7 @@ Packages keep the pre-KMP Android names, so Android imports are unchanged.
   - Favorites (select up to 4 to compare), Compare, Paywall (the terms Apple requires, EULA and privacy links, restore, manage subscription);
   - Profile (preferences, change password, AI consent, in-app account deletion, legal links).
   - AI (`Features/AI/`): `AiConsentView`, opened with `app.requestAiConsent {}` before the first message or comparison and from Profile, and `ReportAnswerButton` under every AI answer. Android has the same two in `ui/screens/ai/`. Any new AI feature needs both.
+- **Web links:** the privacy, terms and support paths are the translated strings `web_path_*` (`privacy` / `en/privacy`), on both platforms.
 - **Strings:** `Resources/Localizable.xcstrings` is generated from the Android `strings.xml` (Turkish source plus English) by `scripts/generate_resources.py`. iOS-only strings live in that script's `IOS_STRINGS`. Swift uses `L("key")`, `L("key", args…)` and `LP("plural", count:, args…)`, and the keys are the Android resource names. The UI language follows iOS per-app settings; the profile language drives assistant replies and emails.
 - **Design:** `Design/Theme.swift` holds the `Synap` colors (same tokens as Android `SynapColors` and the web), Plus Jakarta Sans and button styles; `Design/Components.swift` holds the shared views.
 - **Release:**

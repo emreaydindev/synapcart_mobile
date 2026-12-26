@@ -273,4 +273,8 @@
     <string name="report_submit">Gönder</string>
     <string name="report_sent">Teşekkürler, bildirimin bize ulaştı.</string>
     <string name="error_report">Bildirim gönderilemedi. Lütfen tekrar dene.</string>
+    <!-- Website pages in the language of the app (path after WEB_URL) -->
+    <string name="web_path_privacy">privacy</string>
+    <string name="web_path_terms">terms</string>
+    <string name="web_path_support">support</string>
 </resources>

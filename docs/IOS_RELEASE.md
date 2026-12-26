@@ -60,7 +60,7 @@ Builds must use Xcode 26 or later (the App Store requires the iOS 26 SDK).
 
 ## 5. App Store listing
 
-- **Privacy Policy URL:** `https://synapcart.emreaydin.dev/privacy`
+- **Privacy Policy URL:** `https://synapcart.emreaydin.dev/privacy` (Turkish listing), `https://synapcart.emreaydin.dev/en/privacy` (English listing)
 - **Support URL:** `https://synapcart.emreaydin.dev/support`
 - **App Privacy:** match `PrivacyInfo.xcprivacy`. Declare email, name, user ID, user content (chat messages and reported answers), product interaction (favorites), purchase history and device ID (push token), all for App Functionality, linked to the user, and with no tracking.
 - **Account deletion:** the app deletes the account in-app (Profile → Delete my account), and web deletion is available at `/delete-account`.
