@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -36,7 +37,7 @@ sealed interface AiCompareState {
 @HiltViewModel
 class CompareViewModel @Inject constructor(
     selectedProductStore: SelectedProductStore,
-    sessionManager: SessionManager,
+    private val sessionManager: SessionManager,
     private val chatUseCases: ChatUseCases
 ) : ViewModel() {
 
@@ -60,6 +61,10 @@ class CompareViewModel @Inject constructor(
     private val _paywallEvents = Channel<Unit>(Channel.CONFLATED)
     val paywallEvents = _paywallEvents.receiveAsFlow()
 
+    /** The consent sheet is open; the comparison waits for it. */
+    private val _showAiConsent = MutableStateFlow(false)
+    val showAiConsent: StateFlow<Boolean> = _showAiConsent.asStateFlow()
+
     init {
         if (products.size >= 2) loadAi()
     }
@@ -67,13 +72,29 @@ class CompareViewModel @Inject constructor(
     fun loadAi() {
         _ai.value = AiCompareState.Loading
         viewModelScope.launch {
-            chatUseCases.compareProducts(products).fold(
-                onSuccess = { _ai.value = AiCompareState.Ready(it) },
-                onFailure = { e ->
-                    if (e is ApiException.QuotaExceeded) _paywallEvents.send(Unit)
-                    _ai.value = AiCompareState.Failed(e.toUiText(R.string.error_compare))
-                }
-            )
+            if (sessionManager.aiConsent.first() == false) _showAiConsent.value = true else compare()
         }
+    }
+
+    fun onAiConsentGranted() {
+        _showAiConsent.value = false
+        _ai.value = AiCompareState.Loading
+        viewModelScope.launch { compare() }
+    }
+
+    fun onAiConsentDismissed() {
+        _showAiConsent.value = false
+        _ai.value = AiCompareState.Failed(UiText.Res(R.string.ai_consent_needed))
+    }
+
+    private suspend fun compare() {
+        chatUseCases.compareProducts(products).fold(
+            onSuccess = { _ai.value = AiCompareState.Ready(it) },
+            onFailure = { e ->
+                if (e is ApiException.QuotaExceeded) _paywallEvents.send(Unit)
+                if (e is ApiException.AiConsentRequired) _showAiConsent.value = true
+                _ai.value = AiCompareState.Failed(e.toUiText(R.string.error_compare))
+            }
+        )
     }
 }

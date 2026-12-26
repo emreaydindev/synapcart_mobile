@@ -39,7 +39,7 @@ Packages keep the pre-KMP Android names, so Android imports are unchanged.
   - Non-2xx responses throw `ApiException.fromHttp`.
   - `streamAgent()` posts to `chat/agent/{id}/stream` and parses SSE `data:` lines into `AgentStreamEvent`, stopping after a final status.
   - The request timeout is 120 s.
-- **`data/remote/ApiException.kt`:** typed failures `Network(cause)`, `Unauthorized`, `QuotaExceeded(code)` (402: `quota_exceeded` / `premium_required` / `history_locked`), `RateLimited`, `Http(code)` and `Validation(reason)`.
+- **`data/remote/ApiException.kt`:** typed failures `Network(cause)`, `Unauthorized`, `QuotaExceeded(code)` (402: `quota_exceeded` / `premium_required` / `history_locked`), `AiConsentRequired` (403 `ai_consent_required`), `RateLimited`, `Http(code)` and `Validation(reason)`.
   - `safeApiCall {}` wraps results in `kotlin.Result`.
   - There are no string resources here. Android maps exceptions to text in `app/.../data/remote/ApiErrors.kt` (`uiText`, `toUiText`, `validationRes`); iOS does it in `iosApp/.../Core/Interop.swift` (`userMessage`).
 - **`data/repository/*`:**
@@ -51,6 +51,7 @@ Packages keep the pre-KMP Android names, so Android imports are unchanged.
   - Android keeps the old file `files/datastore/synapcart_prefs.preferences_pb`; iOS uses `Application Support/session/`, which is excluded from backups.
   - Create exactly one instance per process.
   - `SessionEvents` lives in the same file.
+  - `aiConsent` caches the account's AI consent from the last profile (null = not loaded). A 403 `ai_consent_required` sets it to false.
 - **`util/Rules.kt`:** `PasswordPolicy` (8–72 bytes, letters and digits, mirroring the backend), `parseServerTimestamp`, `parsePriceInput`, `suggestTargetPrice` and `sessionGroupOf` (kotlinx-datetime).
 - **`shared/SynapCart.kt`:** the composition root (API, session, plan, repositories).
 - **`shared/SynapCartClient.kt`:** the Swift facade.
@@ -86,7 +87,8 @@ Packages keep the pre-KMP Android names, so Android imports are unchanged.
   - Chat (`ChatViewModel`: SSE stream, agent steps, product rows, quota banner, drawer grouped by day with rename, delete and locked chats);
   - Product detail (SFSafariViewController, favorite, price-alert sheet);
   - Favorites (select up to 4 to compare), Compare, Paywall (the terms Apple requires, EULA and privacy links, restore, manage subscription);
-  - Profile (preferences, change password, in-app account deletion, legal links).
+  - Profile (preferences, change password, AI consent, in-app account deletion, legal links).
+  - AI (`Features/AI/`): `AiConsentView`, opened with `app.requestAiConsent {}` before the first message or comparison and from Profile, and `ReportAnswerButton` under every AI answer. Android has the same two in `ui/screens/ai/`. Any new AI feature needs both.
 - **Strings:** `Resources/Localizable.xcstrings` is generated from the Android `strings.xml` (Turkish source plus English) by `scripts/generate_resources.py`. iOS-only strings live in that script's `IOS_STRINGS`. Swift uses `L("key")`, `L("key", args…)` and `LP("plural", count:, args…)`, and the keys are the Android resource names. The UI language follows iOS per-app settings; the profile language drives assistant replies and emails.
 - **Design:** `Design/Theme.swift` holds the `Synap` colors (same tokens as Android `SynapColors` and the web), Plus Jakarta Sans and button styles; `Design/Components.swift` holds the shared views.
 - **Release:**

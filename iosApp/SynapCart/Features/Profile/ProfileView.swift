@@ -13,6 +13,7 @@ struct ProfileView: View {
     @State private var showPassword = false
     @State private var showDelete = false
     @State private var showManage = false
+    @State private var showWithdraw = false
 
     private let currencies = ["TRY", "USD", "EUR", "GBP"]
 
@@ -47,6 +48,11 @@ struct ProfileView: View {
                     LabeledContent(L("field_email"), value: email)
                 }
                 Button(L("profile_change_password")) { showPassword = true }
+                Button {
+                    if app.aiConsent == true { showWithdraw = true } else { app.requestAiConsent() }
+                } label: {
+                    LabeledContent(L("ai_consent_setting"), value: L(app.aiConsent == true ? "ai_consent_on" : "ai_consent_off"))
+                }
                 Button(L("notifications_enable")) { Task { await app.push.requestAuthorization() } }
                 Button(L("action_logout")) { Task { await app.logout() } }
                 Button(L("profile_delete_account"), role: .destructive) { showDelete = true }
@@ -66,6 +72,12 @@ struct ProfileView: View {
         .task { await load() }
         .sheet(item: $web) { SafariView(url: $0.url).ignoresSafeArea() }
         .sheet(isPresented: $showPassword) { ChangePasswordSheet() }
+        .alert(L("ai_consent_withdraw_title"), isPresented: $showWithdraw) {
+            Button(L("ai_consent_withdraw"), role: .destructive) { Task { await app.withdrawAiConsent() } }
+            Button(L("action_cancel"), role: .cancel) {}
+        } message: {
+            Text(L("ai_consent_withdraw_message"))
+        }
         .sheet(isPresented: $showDelete) { DeleteAccountSheet() }
         .manageSubscriptionsSheet(isPresented: $showManage)
     }

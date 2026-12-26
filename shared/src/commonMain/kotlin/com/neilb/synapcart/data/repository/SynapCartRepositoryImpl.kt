@@ -1,5 +1,6 @@
 package com.neilb.synapcart.data.repository
 
+import com.neilb.synapcart.data.model.AnswerReportRequest
 import com.neilb.synapcart.data.model.ChatMessageResponse
 import com.neilb.synapcart.data.model.CompareProduct
 import com.neilb.synapcart.data.model.CompareRequest
@@ -50,6 +51,17 @@ class SynapCartRepositoryImpl(
                         thumbnail = it.thumbnail
                     )
                 }
+            )
+        )
+    }
+
+    override suspend fun reportAnswer(source: String, reason: String, comment: String?, answer: String): Result<Unit> = safeApiCall {
+        apiService.reportAnswer(
+            AnswerReportRequest(
+                source = source,
+                reason = reason,
+                comment = comment?.trim()?.take(AnswerReportRequest.MAX_COMMENT)?.takeIf { it.isNotEmpty() },
+                answer = answer.take(AnswerReportRequest.MAX_ANSWER)
             )
         )
     }

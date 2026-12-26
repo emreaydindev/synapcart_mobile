@@ -84,6 +84,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.neilb.synapcart.R
+import com.neilb.synapcart.data.model.AnswerReportRequest
 import com.neilb.synapcart.data.model.ProductDTO
 import com.neilb.synapcart.ui.components.BrandLockup
 import com.neilb.synapcart.ui.components.brandGradient
@@ -99,6 +100,8 @@ import com.neilb.synapcart.ui.components.StatusIndicator
 import com.neilb.synapcart.ui.components.SynapScaffold
 import com.neilb.synapcart.ui.components.SynapTopBar
 import com.neilb.synapcart.ui.components.TextInputDialog
+import com.neilb.synapcart.ui.screens.ai.AiConsentSheet
+import com.neilb.synapcart.ui.screens.ai.ReportAnswerButton
 import com.neilb.synapcart.ui.theme.Dimens
 import com.neilb.synapcart.ui.theme.SynapColors
 import com.neilb.synapcart.util.SessionGroup
@@ -130,6 +133,7 @@ fun DashboardScreen(
     val isLoadingMessages by viewModel.isLoadingMessages.collectAsStateWithLifecycle()
     val isPremium by viewModel.isPremium.collectAsStateWithLifecycle()
     val quota by viewModel.quota.collectAsStateWithLifecycle()
+    val showAiConsent by viewModel.showAiConsent.collectAsStateWithLifecycle()
     val isProcessing = agentPhase != null
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -143,6 +147,10 @@ fun DashboardScreen(
     LaunchedEffect(messages.size, agentPhase, pendingProducts.size) {
         val count = gridState.layoutInfo.totalItemsCount
         if (count > 0) gridState.animateScrollToItem(count - 1)
+    }
+
+    if (showAiConsent) {
+        AiConsentSheet(onGranted = viewModel::onAiConsentGranted, onDismiss = viewModel::onAiConsentDismissed)
     }
 
     fun closeDrawerThen(action: () -> Unit) {
@@ -286,11 +294,20 @@ private fun ChatGrid(
         messages.forEach { message ->
             if (message.text.isNotBlank()) {
                 item(key = message.id, span = fullSpan) {
-                    ChatBubble(
-                        text = message.text,
-                        isUser = message.isUser,
-                        modifier = Modifier.padding(top = if (message.isUser) Dimens.SpaceM else Dimens.SpaceXs)
-                    )
+                    Column {
+                        ChatBubble(
+                            text = message.text,
+                            isUser = message.isUser,
+                            modifier = Modifier.padding(top = if (message.isUser) Dimens.SpaceM else Dimens.SpaceXs)
+                        )
+                        if (!message.isUser && message.text.isNotBlank()) {
+                            ReportAnswerButton(
+                                answer = message.text,
+                                source = AnswerReportRequest.SOURCE_CHAT,
+                                modifier = Modifier.align(Alignment.End)
+                            )
+                        }
+                    }
                 }
             }
             items(message.products.size, key = { "${message.id}-$it" }) { index ->

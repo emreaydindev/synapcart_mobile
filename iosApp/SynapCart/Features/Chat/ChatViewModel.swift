@@ -112,6 +112,10 @@ final class ChatViewModel {
     func send(_ text: String? = nil) async {
         let message = (text ?? input).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !message.isEmpty, !isStreaming else { return }
+        if app.aiConsent == false {
+            askForConsent(keeping: message)
+            return
+        }
         input = ""
         agentStatus = "routing" // also blocks a second tap while the session is created
 
@@ -141,6 +145,12 @@ final class ChatViewModel {
         )
     }
 
+    /// The message waits in the input field and is sent once the user agrees.
+    private func askForConsent(keeping message: String) {
+        input = message
+        app.requestAiConsent { [weak self] in await self?.send() }
+    }
+
     private func handle(_ event: AgentStreamEvent) {
         let status = event.status ?? ""
         switch status {
@@ -164,7 +174,10 @@ final class ChatViewModel {
         if error == nil && agentStatus != nil { app.show(L("error_try_again"), isError: true) }
         agentStatus = nil
         pendingProducts = []
-        if let error {
+        if error is ApiException.AiConsentRequired, let last = items.last, last.isUser {
+            items.removeLast() // nothing was sent
+            askForConsent(keeping: last.text)
+        } else if let error {
             if error is ApiException.QuotaExceeded && !app.isPremium {
                 app.showPaywall = true
             }

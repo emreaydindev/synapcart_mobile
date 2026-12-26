@@ -4,6 +4,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import com.neilb.synapcart.data.model.AgentStreamEvent
+import com.neilb.synapcart.data.model.CompareItem
+import com.neilb.synapcart.data.model.CompareResponse
 import com.neilb.synapcart.data.model.ProductDTO
 import com.neilb.synapcart.data.remote.ApiException
 import com.neilb.synapcart.data.remote.SynapJson
@@ -211,6 +213,39 @@ class RepositoryTest {
         assertEquals(100, plan.dailyLimit)
         assertEquals("USD", app.session.currency.first())
         assertTrue(app.session.isPremium.first())
+    }
+
+    @Test
+    fun aiConsentIsSentAndCached() = realTimeTest {
+        val (app, seen) = sdk(json("""{"id":"u1","email":"a@b.com","ai_consent":true}"""))
+        app.session.saveAuthToken("tok", null)
+        assertNull(app.session.aiConsent.first())
+        assertTrue(app.user.setAiConsent(true).isSuccess)
+        assertEquals("true", SynapJson.parseToJsonElement(seen.single().bodyText()).jsonObject["ai_consent"]!!.jsonPrimitive.content)
+        assertEquals(true, app.session.aiConsent.first())
+        app.session.clearSession()
+        assertNull(app.session.aiConsent.first())
+    }
+
+    @Test
+    fun aRefusalWithoutConsentClearsTheCachedConsent() = realTimeTest {
+        val (app, _) = sdk(json("""{"detail":"İzin gerekli.","code":"ai_consent_required"}""", HttpStatusCode.Forbidden))
+        app.session.saveAiConsent(true)
+        assertFailsWith<ApiException.AiConsentRequired> { app.stream.streamAgent(1, "x").toList() }
+        assertEquals(false, app.session.aiConsent.first())
+        assertIs<ApiException.Http>(ApiException.fromHttp(403, """{"detail":"Şifre hatalı."}"""))
+    }
+
+    @Test
+    fun reportsAnAnswer() = realTimeTest {
+        val (app, seen) = sdk { respond("", HttpStatusCode.NoContent) }
+        app.session.saveAuthToken("tok", null)
+        val comparison = CompareResponse(items = listOf(CompareItem("A", pros = listOf("cheap"), cons = listOf("slow"))), verdict = "Buy A")
+        assertTrue(app.chat.reportAnswer("compare", "wrong", "  ", comparison.reportText).isSuccess)
+        assertEquals("https://api.test/api/v1/chat/reports", seen.single().url.toString())
+        val body = SynapJson.parseToJsonElement(seen.single().bodyText()).jsonObject
+        assertEquals("Buy A\nA\n+ cheap\n- slow", body["answer"]!!.jsonPrimitive.content)
+        assertEquals("null", body["comment"].toString())
     }
 
     @Test

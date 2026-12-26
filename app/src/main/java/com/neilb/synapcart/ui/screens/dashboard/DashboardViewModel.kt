@@ -106,6 +106,14 @@ class DashboardViewModel @Inject constructor(
     val isPremium: StateFlow<Boolean> = sessionManager.isPremium
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    /** Null until known; the server also refuses without consent, so null doesn't block sending. */
+    private val aiConsent: StateFlow<Boolean?> = sessionManager.aiConsent
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** The consent sheet is open; the message waits in the input field. */
+    private val _showAiConsent = MutableStateFlow(false)
+    val showAiConsent: StateFlow<Boolean> = _showAiConsent.asStateFlow()
+
     private val _quota = MutableStateFlow<QuotaState?>(null)
     val quota: StateFlow<QuotaState?> = _quota.asStateFlow()
 
@@ -188,6 +196,20 @@ class DashboardViewModel @Inject constructor(
     }
 
     fun handleSendMessage() {
+        if (_inputText.value.isBlank() || isProcessing) return
+        if (aiConsent.value == false) _showAiConsent.value = true else sendMessage()
+    }
+
+    fun onAiConsentGranted() {
+        _showAiConsent.value = false
+        sendMessage()
+    }
+
+    fun onAiConsentDismissed() {
+        _showAiConsent.value = false
+    }
+
+    private fun sendMessage() {
         val text = _inputText.value.trim()
         if (text.isEmpty() || isProcessing) return
 
@@ -218,7 +240,14 @@ class DashboardViewModel @Inject constructor(
         chatStreamRepository.streamAgent(sessionId, text)
             .catch { e ->
                 answered = true
-                onSendFailure(e, R.string.error_generic)
+                if (e is ApiException.AiConsentRequired) {
+                    // Nothing was sent: put the message back and ask.
+                    _messages.update { it.dropLast(1) }
+                    _inputText.value = text
+                    _showAiConsent.value = true
+                } else {
+                    onSendFailure(e, R.string.error_generic)
+                }
             }
             .onCompletion {
                 _agentPhase.value = null

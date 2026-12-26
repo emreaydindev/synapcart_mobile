@@ -18,6 +18,8 @@ final class AppState {
     private(set) var route: Route = .launching
     var toast: Toast?
     var showPaywall = false
+    /// The open AI consent sheet, if any.
+    var aiConsentRequest: AiConsentRequest?
     /// Token from a password-reset link (synapcart:// or a Universal Link) to show the reset form.
     var resetToken: String?
     /// Product link from a tapped price-alert notification; MainView opens it once signed in.
@@ -27,6 +29,8 @@ final class AppState {
     var isPremium: Bool { plan?.isPremium ?? false }
     /// "apple" | "google" while premium.
     var planSource: String? { plan?.source }
+    /// nil until the profile was loaded; the server also refuses without consent.
+    private(set) var aiConsent: Bool?
     private(set) var favoriteLinks: Set<String> = []
     private(set) var favorites: [FavoriteResponse] = []
     private(set) var currency = "TRY"
@@ -54,6 +58,7 @@ final class AppState {
             self.show(L("error_unauthorized"), isError: true)
         })
         observation.add(client.watchPlan { [weak self] state in self?.plan = state })
+        observation.add(client.watchAiConsent { [weak self] consent in self?.aiConsent = consent?.boolValue })
         observation.add(client.watchFavorites { [weak self] list in self?.favorites = list })
         observation.add(client.watchFavoriteLinks { [weak self] links in self?.favoriteLinks = links })
     }
@@ -125,6 +130,22 @@ final class AppState {
         favoriteLinks = []
         route = .onboarding
         show(L("account_deleted"))
+    }
+
+    // MARK: - AI consent
+
+    /// Shows the consent sheet; `onGranted` runs once the user agrees.
+    func requestAiConsent(onGranted: @escaping @MainActor () async -> Void = {}) {
+        aiConsentRequest = AiConsentRequest(onGranted: onGranted)
+    }
+
+    func withdrawAiConsent() async {
+        do {
+            _ = try await client.setAiConsent(consent: false)
+            show(L("ai_consent_withdrawn"))
+        } catch {
+            handle(error, fallback: "error_ai_consent")
+        }
     }
 
     // MARK: - Favorites (shared cache)

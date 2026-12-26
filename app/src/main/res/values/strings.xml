@@ -243,4 +243,34 @@
     <string name="compare_loading">Ürünler karşılaştırılıyor…</string>
     <string name="error_compare">Karşılaştırma yapılamadı.</string>
     <string name="chat_locked">Kilitli sohbet</string>
+    <!-- AI consent and answer reports -->
+    <string name="ai_consent_title">Asistan verilerini nasıl kullanır?</string>
+    <string name="ai_consent_intro">SynapCart asistanı yapay zeka ile çalışır. Kullanabilmen için aşağıdaki verileri bu hizmetlerle paylaşmamıza izin vermen gerekiyor.</string>
+    <string name="ai_consent_gemini_title" translatable="false">Google Gemini</string>
+    <string name="ai_consent_gemini_body">Mesajın, son sohbet geçmişin, adın, dil tercihin ve bulunan ürünler, cevabı oluşturmak için gönderilir.</string>
+    <string name="ai_consent_serp_title">SerpApi (Google Alışveriş araması)</string>
+    <string name="ai_consent_serp_body">Mesajından çıkarılan arama ifadesi, dilin ve para birimin, ürün bulmak için gönderilir.</string>
+    <string name="ai_consent_note">Yapay zeka hata yapabilir; satın almadan önce fiyatı ve bilgileri mağazada kontrol et. Sohbete şifre veya kart bilgisi gibi hassas bilgiler yazma. İznini Profil ekranından istediğin an geri çekebilirsin.</string>
+    <string name="ai_consent_accept">İzin ver ve devam et</string>
+    <string name="ai_consent_decline">Şimdi değil</string>
+    <string name="ai_consent_needed">Bu özellik için yapay zeka izni gerekiyor.</string>
+    <string name="ai_consent_setting">Yapay zeka veri paylaşımı</string>
+    <string name="ai_consent_on">Açık</string>
+    <string name="ai_consent_off">Kapalı</string>
+    <string name="ai_consent_withdraw_title">İzin geri çekilsin mi?</string>
+    <string name="ai_consent_withdraw_message">Tekrar izin verene kadar asistanı ve ürün karşılaştırmayı kullanamazsın. Sohbetlerin silinmez.</string>
+    <string name="ai_consent_withdraw">İzni geri çek</string>
+    <string name="ai_consent_withdrawn">Yapay zeka izni geri çekildi.</string>
+    <string name="error_ai_consent">İzin tercihin kaydedilemedi. Lütfen tekrar dene.</string>
+    <string name="report_action">Bu cevabı bildir</string>
+    <string name="report_title">Cevabı bildir</string>
+    <string name="report_message">Bu cevapta ne sorun var? Cevabın bir kopyası incelememiz için bize gönderilir.</string>
+    <string name="report_reason_offensive">Saldırgan veya uygunsuz</string>
+    <string name="report_reason_wrong">Yanlış veya yanıltıcı</string>
+    <string name="report_reason_unsafe">Tehlikeli veya yasa dışı</string>
+    <string name="report_reason_other">Başka bir sorun</string>
+    <string name="report_comment_label">Açıklama (isteğe bağlı)</string>
+    <string name="report_submit">Gönder</string>
+    <string name="report_sent">Teşekkürler, bildirimin bize ulaştı.</string>
+    <string name="error_report">Bildirim gönderilemedi. Lütfen tekrar dene.</string>
 </resources>

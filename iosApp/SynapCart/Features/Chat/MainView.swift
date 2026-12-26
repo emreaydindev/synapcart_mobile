@@ -112,6 +112,9 @@ struct ChatView: View {
                         ForEach(model.items) { item in
                             VStack(alignment: .leading, spacing: Synap.spaceMd) {
                                 ChatBubble(text: item.text, isUser: item.isUser)
+                                if !item.isUser && !item.text.isEmpty {
+                                    ReportAnswerButton(answer: item.text, source: AnswerReportRequest.companion.SOURCE_CHAT)
+                                }
                                 if !item.products.isEmpty {
                                     productRow(item.products)
                                 }

@@ -20,7 +20,7 @@ const val SESSION_DATASTORE_FILE = "synapcart_prefs.preferences_pb"
 /**
  * Creates the session DataStore at [path] (absolute). Create exactly one per process:
  * Android passes `filesDir/datastore/synapcart_prefs.preferences_pb`, iOS a file in the
- * app's Documents directory (see `IosPlatform`).
+ * app's Application Support directory (see `IosPlatform`).
  */
 fun createSessionDataStore(path: String): DataStore<Preferences> =
     PreferenceDataStoreFactory.createWithPath(produceFile = { path.toPath() })
@@ -34,6 +34,7 @@ class SessionManager(private val dataStore: DataStore<Preferences>) {
         private val CURRENCY_KEY = stringPreferencesKey("currency")
         private val LANGUAGE_KEY = stringPreferencesKey("language")
         private val PLAN_KEY = stringPreferencesKey("plan")
+        private val AI_CONSENT_KEY = booleanPreferencesKey("ai_consent")
         private val ONBOARDING_COMPLETED_KEY = booleanPreferencesKey("onboarding_completed")
         private val NOTIFICATION_PROMPT_KEY = booleanPreferencesKey("notification_prompt_shown")
 
@@ -72,6 +73,15 @@ class SessionManager(private val dataStore: DataStore<Preferences>) {
         }
     }
 
+    /** The account's AI consent as last reported by the server; null until a profile was loaded. */
+    val aiConsent: Flow<Boolean?> = dataStore.data.map { it[AI_CONSENT_KEY] }
+
+    suspend fun saveAiConsent(consent: Boolean?) {
+        dataStore.edit { preferences ->
+            if (consent == null) preferences.remove(AI_CONSENT_KEY) else preferences[AI_CONSENT_KEY] = consent
+        }
+    }
+
     /** Device-level: the notification permission prompt was already shown once. */
     val notificationPromptShown: Flow<Boolean> = dataStore.data.map { it[NOTIFICATION_PROMPT_KEY] ?: false }
 
@@ -100,6 +110,7 @@ class SessionManager(private val dataStore: DataStore<Preferences>) {
             preferences.remove(USER_NAME_KEY)
             preferences.remove(CURRENCY_KEY)
             preferences.remove(PLAN_KEY)
+            preferences.remove(AI_CONSENT_KEY)
         }
     }
 }

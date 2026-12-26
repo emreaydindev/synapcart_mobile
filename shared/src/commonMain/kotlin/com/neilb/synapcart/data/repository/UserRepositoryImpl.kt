@@ -27,6 +27,9 @@ class UserRepositoryImpl(
             apiService.updateProfile(UserProfileUpdateRequest(fullName?.trim(), language, currency))
         }.onSuccess { cache(it) }
 
+    override suspend fun setAiConsent(consent: Boolean): Result<UserProfile> =
+        safeApiCall { apiService.updateProfile(UserProfileUpdateRequest(aiConsent = consent)) }.onSuccess { cache(it) }
+
     override suspend fun changePassword(currentPassword: String, newPassword: String): Result<Unit> = safeApiCall {
         val token = apiService.changePassword(PasswordChangeRequest(currentPassword, newPassword))
         // Every other token was revoked; keep this device signed in with the new one.
@@ -48,6 +51,7 @@ class UserRepositoryImpl(
         profile.fullName?.takeIf { it.isNotBlank() }?.let { sessionManager.saveUserName(it) }
         sessionManager.savePreferences(profile.language, profile.currency)
         sessionManager.savePlan(profile.plan)
+        sessionManager.saveAiConsent(profile.aiConsent)
         planRepository.update(profile)
         // The profile language drives the UI language (also on a new device after login).
         hooks.onProfileLoaded(profile.language)

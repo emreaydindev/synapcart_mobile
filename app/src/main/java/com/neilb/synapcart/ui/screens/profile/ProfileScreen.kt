@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
@@ -61,6 +62,7 @@ import com.neilb.synapcart.ui.components.SynapScaffold
 import com.neilb.synapcart.ui.components.SynapTextField
 import com.neilb.synapcart.ui.components.SynapTopBar
 import com.neilb.synapcart.ui.components.currentLocale
+import com.neilb.synapcart.ui.screens.ai.AiConsentSheet
 import com.neilb.synapcart.ui.screens.onboarding.CURRENCY_OPTIONS
 import com.neilb.synapcart.ui.theme.Dimens
 import com.neilb.synapcart.ui.theme.SynapColors
@@ -88,6 +90,11 @@ fun ProfileScreen(
     val isPremium by viewModel.isPremium.collectAsStateWithLifecycle()
     val planExpiresAt by viewModel.planExpiresAt.collectAsStateWithLifecycle()
 
+    val aiConsent by viewModel.aiConsent.collectAsStateWithLifecycle()
+
+    // Chosen on tap: the setting already changes while the consent sheet is still open.
+    var showAiConsent by rememberSaveable { mutableStateOf(false) }
+    var showAiWithdraw by rememberSaveable { mutableStateOf(false) }
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
     var showPasswordDialog by rememberSaveable { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
@@ -103,6 +110,22 @@ fun ProfileScreen(
         }
     }
 
+    if (showAiConsent) {
+        AiConsentSheet(onGranted = { showAiConsent = false }, onDismiss = { showAiConsent = false })
+    }
+    if (showAiWithdraw) {
+        ConfirmDialog(
+            title = stringResource(R.string.ai_consent_withdraw_title),
+            message = stringResource(R.string.ai_consent_withdraw_message),
+            confirmLabel = stringResource(R.string.ai_consent_withdraw),
+            destructive = true,
+            onConfirm = {
+                showAiWithdraw = false
+                viewModel.withdrawAiConsent()
+            },
+            onDismiss = { showAiWithdraw = false }
+        )
+    }
     if (showPasswordDialog) {
         ChangePasswordDialog(
             isLoading = isLoading,
@@ -186,6 +209,13 @@ fun ProfileScreen(
                 SectionHeader(stringResource(R.string.profile_section_account), Modifier.padding(top = Dimens.SpaceS))
                 SettingsCard {
                     SettingsRow(stringResource(R.string.profile_change_password), Icons.Outlined.Key, { showPasswordDialog = true })
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = 56.dp))
+                    SettingsRow(
+                        stringResource(R.string.ai_consent_setting),
+                        Icons.Outlined.AutoAwesome,
+                        { if (aiConsent) showAiWithdraw = true else showAiConsent = true },
+                        trailing = stringResource(if (aiConsent) R.string.ai_consent_on else R.string.ai_consent_off)
+                    )
                 }
 
                 SectionHeader(stringResource(R.string.profile_section_about), Modifier.padding(top = Dimens.SpaceS))

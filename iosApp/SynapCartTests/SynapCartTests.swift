@@ -28,6 +28,7 @@ final class SynapCartTests: XCTestCase {
     func testApiErrorsPreferTheBackendDetail() {
         XCTAssertEqual(ApiException.Unauthorized(detail: "Hatalı şifre").userMessage(), "Hatalı şifre")
         XCTAssertEqual(ApiException.Network(cause: nil).userMessage(), L("error_network"))
+        XCTAssertEqual(ApiException.AiConsentRequired(detail: nil).userMessage(), L("ai_consent_needed"))
         XCTAssertEqual(ApiException.Validation(reason: "name_empty").userMessage(), L("error_name_empty"))
     }
 
@@ -38,7 +39,9 @@ final class SynapCartTests: XCTestCase {
     }
 
     func testEveryStringKeyResolves() {
-        for key in ["login_submit", "paywall_legal_ios", "quota_left_other", "paywall_restore", "error_network"] {
+        for key in ["login_submit", "paywall_legal_ios", "quota_left_other", "paywall_restore", "error_network",
+                    "ai_consent_title", "ai_consent_gemini_title", "report_action", "report_reason_offensive",
+                    "report_reason_wrong", "report_reason_unsafe", "report_reason_other"] {
             XCTAssertNotEqual(L(key), key, "missing localization for \(key)")
         }
     }
