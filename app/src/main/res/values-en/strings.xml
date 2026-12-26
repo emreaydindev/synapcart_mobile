@@ -75,7 +75,7 @@
     <string name="premium_feature_deep_title">Deep analysis</string>
     <string name="premium_feature_deep_body">8 products per search and a stronger AI model.</string>
     <string name="premium_feature_alerts_title">Price alerts</string>
-    <string name="premium_feature_alerts_body">Get notified when a favorite drops to your target price.</string>
+    <string name="premium_feature_alerts_body">For up to 10 favorites: get notified at your target price.</string>
     <string name="premium_feature_compare_title">Product comparison</string>
     <string name="premium_feature_compare_body">Put 2–4 products side by side and let the AI pick the winner.</string>
     <string name="premium_feature_history_title">Unlimited history</string>
@@ -269,4 +269,17 @@
     <string name="web_path_privacy">en/privacy</string>
     <string name="web_path_terms">en/terms</string>
     <string name="web_path_support">en/support</string>
+    <!-- Email verification and required update -->
+    <string name="verify_email_title">Verify your email</string>
+    <string name="verify_email_body">We sent a verification link to %1$s. Open it to use the assistant. If you can\'t see the email, check your spam folder.</string>
+    <string name="verify_email_body_short">We sent a verification link to your email address. Open it to use the assistant.</string>
+    <string name="verify_email_done">I\'ve verified it</string>
+    <string name="verify_email_resend">Send the link again</string>
+    <string name="verify_email_sent">The link was sent to your email address.</string>
+    <string name="verify_email_not_yet">Your email isn\'t verified yet. Open the link in the email and confirm.</string>
+    <string name="verify_email_needed">Verify your email address first.</string>
+    <string name="update_required_title">Update required</string>
+    <string name="update_required_body">This version of SynapCart is no longer supported. Update the app to continue.</string>
+    <string name="update_required_action">Update now</string>
+    <string name="update_required_no_store">Open your app store and update SynapCart.</string>
 </resources>

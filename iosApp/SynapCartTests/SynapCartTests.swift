@@ -32,6 +32,15 @@ final class SynapCartTests: XCTestCase {
         XCTAssertEqual(ApiException.Validation(reason: "name_empty").userMessage(), L("error_name_empty"))
     }
 
+    func testKeychainStoresReplacesAndDeletesTheToken() throws {
+        let store = KeychainTokenStore(service: "com.neilb.synapcart.tests")
+        try XCTSkipUnless(store.write(token: "first"), "The Keychain needs a signed build")
+        XCTAssertTrue(store.write(token: "second"))
+        XCTAssertEqual(store.read(), "second")
+        store.delete()
+        XCTAssertNil(store.read())
+    }
+
     func testPasswordRules() {
         XCTAssertNotNil(PasswordRules.problem("short1"))
         XCTAssertNotNil(PasswordRules.problem("onlyletters"))
@@ -48,7 +57,8 @@ final class SynapCartTests: XCTestCase {
     func testEveryStringKeyResolves() {
         for key in ["login_submit", "paywall_legal_ios", "quota_left_other", "paywall_restore", "error_network",
                     "ai_consent_title", "ai_consent_gemini_title", "report_action", "report_reason_offensive",
-                    "report_reason_wrong", "report_reason_unsafe", "report_reason_other"] {
+                    "report_reason_wrong", "report_reason_unsafe", "report_reason_other",
+                    "verify_email_title", "verify_email_not_yet", "update_required_title"] {
             XCTAssertNotEqual(L(key), key, "missing localization for \(key)")
         }
     }

@@ -32,6 +32,9 @@ sealed class ApiException(
     /** 403 `ai_consent_required`: the user hasn't agreed to AI processing; show the consent screen. */
     class AiConsentRequired(detail: String? = null) : ApiException(detail)
 
+    /** 403 `email_unverified`: a free account must verify its email first; show the verification screen. */
+    class EmailUnverified(detail: String? = null) : ApiException(detail)
+
     /** 429: rate limited. */
     class RateLimited(detail: String? = null) : ApiException(detail)
 
@@ -47,6 +50,7 @@ sealed class ApiException(
         const val CODE_HISTORY_LOCKED = "history_locked"
 
         const val CODE_AI_CONSENT = "ai_consent_required"
+        const val CODE_EMAIL_UNVERIFIED = "email_unverified"
 
         const val REASON_PRODUCT_NO_LINK = "product_no_link"
 
@@ -71,7 +75,11 @@ sealed class ApiException(
             return when (code) {
                 401 -> Unauthorized(detail)
                 402 -> QuotaExceeded(detail, parseCode(body))
-                403 -> if (parseCode(body) == CODE_AI_CONSENT) AiConsentRequired(detail) else Http(code, detail)
+                403 -> when (parseCode(body)) {
+                    CODE_AI_CONSENT -> AiConsentRequired(detail)
+                    CODE_EMAIL_UNVERIFIED -> EmailUnverified(detail)
+                    else -> Http(code, detail)
+                }
                 429 -> RateLimited(detail)
                 else -> Http(code, detail)
             }

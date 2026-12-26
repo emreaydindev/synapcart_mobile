@@ -21,6 +21,9 @@ interface PlatformHooks {
 
     /** Called with every fresh profile from the backend (login, refresh, purchase). */
     suspend fun onProfileLoaded(language: String?) {}
+
+    /** The language the UI is shown in ("tr" or "en"). */
+    fun currentLanguage(): String? = null
 }
 
 object NoPlatformHooks : PlatformHooks
@@ -42,7 +45,7 @@ class AuthRepositoryImpl(
 
     override suspend fun register(email: String, password: String, fullName: String): Result<Unit> {
         val created = safeApiCall {
-            apiService.register(RegisterRequest(email.trim(), password, fullName.trim()))
+            apiService.register(RegisterRequest(email.trim(), password, fullName.trim(), hooks.currentLanguage()))
         }
         if (created.isFailure) return Result.failure(created.exceptionOrNull()!!)
         return login(email, password)

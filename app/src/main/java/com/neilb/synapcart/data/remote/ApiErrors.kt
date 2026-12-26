@@ -19,6 +19,7 @@ private val ApiException.fallbackRes: Int
         is ApiException.Unauthorized -> R.string.error_unauthorized
         is ApiException.QuotaExceeded -> R.string.error_quota
         is ApiException.AiConsentRequired -> R.string.ai_consent_needed
+        is ApiException.EmailUnverified -> R.string.verify_email_needed
         is ApiException.RateLimited -> R.string.error_rate_limited
         is ApiException.Http -> R.string.error_generic
         is ApiException.Validation -> validationRes(reason)

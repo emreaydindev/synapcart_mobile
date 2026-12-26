@@ -7,10 +7,12 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// Firebase (FCM price alerts) needs app/google-services.json from the Firebase console.
+// Firebase (FCM price alerts, Crashlytics) needs app/google-services.json from the Firebase console.
 // Without it the plugin is skipped and the app runs with push notifications disabled.
 if (file("google-services.json").exists()) {
     apply(plugin = libs.plugins.google.services.get().pluginId)
+    // Uploads the R8 mapping file, so release crash reports are readable.
+    apply(plugin = libs.plugins.firebase.crashlytics.get().pluginId)
 }
 
 android {
@@ -115,10 +117,11 @@ dependencies {
     // Shared KMP module: API client (Ktor), repositories, session storage, business rules
     implementation(project(":shared"))
 
-    // Play Billing and Firebase Cloud Messaging
+    // Play Billing, Firebase Cloud Messaging and Crashlytics
     implementation(libs.billing.ktx)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+    implementation(libs.firebase.crashlytics)
 
     // Image Loading - Coil
     implementation(libs.coil.compose)

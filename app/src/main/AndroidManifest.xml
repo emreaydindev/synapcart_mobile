@@ -38,6 +38,7 @@
                     android:scheme="https"
                     android:host="synapcart.emreaydin.dev"
                     android:pathPrefix="/reset-password" />
+                <data android:pathPrefix="/en/reset-password" />
             </intent-filter>
 
             <intent-filter>

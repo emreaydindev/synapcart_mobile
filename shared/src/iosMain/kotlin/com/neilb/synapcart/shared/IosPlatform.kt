@@ -2,6 +2,7 @@ package com.neilb.synapcart.shared
 
 import com.neilb.synapcart.data.repository.PlatformHooks
 import com.neilb.synapcart.util.SESSION_DATASTORE_FILE
+import com.neilb.synapcart.util.SecureTokenStore
 import com.neilb.synapcart.util.createSessionDataStore
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
@@ -14,6 +15,7 @@ import platform.Foundation.NSUserDomainMask
 interface IosHooks {
     fun beforeSignOut(completion: () -> Unit)
     fun onProfileLoaded(language: String?)
+    fun currentLanguage(): String?
 }
 
 private class IosHooksAdapter(private val hooks: IosHooks?) : PlatformHooks {
@@ -27,10 +29,12 @@ private class IosHooksAdapter(private val hooks: IosHooks?) : PlatformHooks {
     override suspend fun onProfileLoaded(language: String?) {
         hooks?.onProfileLoaded(language)
     }
+
+    override fun currentLanguage(): String? = hooks?.currentLanguage()
 }
 
 /**
- * Folder for the session store (it holds the login token). It is excluded from iCloud and computer
+ * Folder for the session store (the login token itself is in the Keychain). It is excluded from iCloud and computer
  * backups, as the privacy policy promises. The flag is on the folder because DataStore replaces the
  * file on every write, which would drop a flag set on the file itself.
  */
@@ -53,10 +57,10 @@ private fun sessionDirectory(): String {
 }
 
 /**
- * Entry point for Swift: `let client = IosPlatformKt.createSynapCartClient(baseUrl: ..., hooks: ...)`.
+ * Entry point for Swift: `let client = IosPlatformKt.createSynapCartClient(baseUrl: ..., hooks: ..., tokenStore: ..., logRequests: ...)`.
  * Call once per process (DataStore allows one instance per file).
  */
-fun createSynapCartClient(baseUrl: String, hooks: IosHooks?, logRequests: Boolean): SynapCartClient {
+fun createSynapCartClient(baseUrl: String, hooks: IosHooks?, tokenStore: SecureTokenStore, logRequests: Boolean): SynapCartClient {
     val store = createSessionDataStore("${sessionDirectory()}/$SESSION_DATASTORE_FILE")
-    return SynapCartClient(SynapCart(baseUrl, store, IosHooksAdapter(hooks), logRequests = logRequests))
+    return SynapCartClient(SynapCart(baseUrl, store, IosHooksAdapter(hooks), logRequests = logRequests, secureStore = tokenStore))
 }

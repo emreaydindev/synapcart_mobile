@@ -112,6 +112,10 @@ final class ChatViewModel {
     func send(_ text: String? = nil) async {
         let message = (text ?? input).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !message.isEmpty, !isStreaming else { return }
+        if app.needsEmailVerification == true {
+            askToVerifyEmail(keeping: message)
+            return
+        }
         if app.aiConsent == false {
             askForConsent(keeping: message)
             return
@@ -151,6 +155,12 @@ final class ChatViewModel {
         app.requestAiConsent { [weak self] in await self?.send() }
     }
 
+    /// The message waits in the input field and is sent once the email is verified.
+    private func askToVerifyEmail(keeping message: String) {
+        input = message
+        app.requestEmailVerification { [weak self] in await self?.send() }
+    }
+
     private func handle(_ event: AgentStreamEvent) {
         let status = event.status ?? ""
         switch status {
@@ -174,9 +184,13 @@ final class ChatViewModel {
         if error == nil && agentStatus != nil { app.show(L("error_try_again"), isError: true) }
         agentStatus = nil
         pendingProducts = []
-        if error is ApiException.AiConsentRequired, let last = items.last, last.isUser {
+        if error is ApiException.AiConsentRequired || error is ApiException.EmailUnverified, let last = items.last, last.isUser {
             items.removeLast() // nothing was sent
-            askForConsent(keeping: last.text)
+            if error is ApiException.EmailUnverified {
+                askToVerifyEmail(keeping: last.text)
+            } else {
+                askForConsent(keeping: last.text)
+            }
         } else if let error {
             if error is ApiException.QuotaExceeded && !app.isPremium {
                 app.showPaywall = true

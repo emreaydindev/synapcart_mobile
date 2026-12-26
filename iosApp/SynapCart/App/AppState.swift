@@ -20,6 +20,10 @@ final class AppState {
     var showPaywall = false
     /// The open AI consent sheet, if any.
     var aiConsentRequest: AiConsentRequest?
+    /// The open "verify your email" sheet, if any.
+    var verifyEmailRequest: VerifyEmailRequest?
+    /// Set when the server no longer supports this version.
+    private(set) var requiredUpdate: PlatformConfig?
     /// Token from a password-reset link (synapcart:// or a Universal Link) to show the reset form.
     var resetToken: String?
     /// Product link from a tapped price-alert notification; MainView opens it once signed in.
@@ -31,6 +35,8 @@ final class AppState {
     var planSource: String? { plan?.source }
     /// nil until the profile was loaded; the server also refuses without consent.
     private(set) var aiConsent: Bool?
+    /// nil until the profile was loaded; the server also refuses until the email is verified.
+    private(set) var needsEmailVerification: Bool?
     private(set) var favoriteLinks: Set<String> = []
     private(set) var favorites: [FavoriteResponse] = []
     private(set) var currency = "TRY"
@@ -45,7 +51,7 @@ final class AppState {
     init() {
         let hooks = Hooks()
         self.hooks = hooks
-        client = IosPlatformKt.createSynapCartClient(baseUrl: AppConfig.apiBaseURL, hooks: hooks, logRequests: AppConfig.isDebug)
+        client = IosPlatformKt.createSynapCartClient(baseUrl: AppConfig.apiBaseURL, hooks: hooks, tokenStore: KeychainTokenStore(), logRequests: AppConfig.isDebug)
         store = StoreKitManager(client: client)
         push = PushManager(client: client)
         hooks.push = push
@@ -59,6 +65,7 @@ final class AppState {
         })
         observation.add(client.watchPlan { [weak self] state in self?.plan = state })
         observation.add(client.watchAiConsent { [weak self] consent in self?.aiConsent = consent?.boolValue })
+        observation.add(client.watchNeedsEmailVerification { [weak self] needed in self?.needsEmailVerification = needed?.boolValue })
         observation.add(client.watchFavorites { [weak self] list in self?.favorites = list })
         observation.add(client.watchFavoriteLinks { [weak self] links in self?.favoriteLinks = links })
     }
@@ -66,6 +73,7 @@ final class AppState {
     // MARK: - Lifecycle
 
     func bootstrap() async {
+        Task { requiredUpdate = try? await client.requiredUpdate(version: AppConfig.appVersion) }
         store.start()
         do {
             if !(try await client.isOnboardingCompleted().boolValue) {
@@ -132,6 +140,13 @@ final class AppState {
         show(L("account_deleted"))
     }
 
+    // MARK: - Email verification
+
+    /// Shows the verification sheet; `onVerified` runs once the address is verified.
+    func requestEmailVerification(onVerified: @escaping @MainActor () async -> Void) {
+        verifyEmailRequest = VerifyEmailRequest(onVerified: onVerified)
+    }
+
     // MARK: - AI consent
 
     /// Shows the consent sheet; `onGranted` runs once the user agrees.
@@ -193,7 +208,7 @@ final class AppState {
     func open(url: URL) {
         let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         let token = components?.queryItems?.first { $0.name == "token" }?.value
-        let isReset = url.host == "reset-password" || url.path.hasPrefix("/reset-password")
+        let isReset = url.host == "reset-password" || ["/reset-password", "/en/reset-password"].contains(url.path)
         if isReset, let token, !token.isEmpty {
             resetToken = token
         }
@@ -214,5 +229,9 @@ final class Hooks: NSObject, IosHooks {
 
     func onProfileLoaded(language: String?) {
         // The UI language follows iOS (per-app language in Settings); nothing to do.
+    }
+
+    func currentLanguage() -> String? {
+        Bundle.main.preferredLocalizations.first
     }
 }

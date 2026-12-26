@@ -3,16 +3,21 @@ package com.neilb.synapcart
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.neilb.synapcart.data.model.AgentStreamEvent
 import com.neilb.synapcart.data.model.CompareItem
 import com.neilb.synapcart.data.model.CompareResponse
 import com.neilb.synapcart.data.model.ProductDTO
 import com.neilb.synapcart.data.remote.ApiException
 import com.neilb.synapcart.data.remote.SynapJson
+import com.neilb.synapcart.data.repository.PlatformHooks
 import com.neilb.synapcart.shared.SynapCart
 import com.neilb.synapcart.util.PasswordPolicy
+import com.neilb.synapcart.util.SecureTokenStore
 import com.neilb.synapcart.util.SessionGroup
+import com.neilb.synapcart.util.SessionManager
 import com.neilb.synapcart.util.ValidationReasons
+import com.neilb.synapcart.util.isOlderVersion
 import com.neilb.synapcart.util.parsePriceInput
 import com.neilb.synapcart.util.parseServerTimestamp
 import com.neilb.synapcart.util.sessionGroupOf
@@ -47,8 +52,8 @@ private fun realTimeTest(block: suspend kotlinx.coroutines.CoroutineScope.() -> 
 
 /** In-memory DataStore so tests need no file system. */
 private class MemoryDataStore : DataStore<Preferences> {
-    private val state = MutableStateFlow(emptyPreferences())
-    override val data = state
+    override val data = MutableStateFlow(emptyPreferences())
+    private val state get() = data
     override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
         val next = transform(state.value)
         state.value = next
@@ -237,6 +242,39 @@ class RepositoryTest {
     }
 
     @Test
+    fun registrationAndRequestsCarryTheAppLanguage() = realTimeTest {
+        val seen = mutableListOf<HttpRequestData>()
+        val engine = MockEngine { request ->
+            seen += request
+            val body = if (request.url.encodedPath.endsWith("register")) """{"email":"a@b.com"}""" else """{"access_token":"jwt"}"""
+            respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+        }
+        val hooks = object : PlatformHooks { override fun currentLanguage() = "en" }
+        val app = SynapCart("https://api.test/", MemoryDataStore(), hooks, engine)
+        assertTrue(app.auth.register("a@b.com", "secret123", "Ada").isSuccess)
+        assertTrue(seen.first().bodyText().contains("\"language\":\"en\""))
+        assertEquals(listOf("en", "en"), seen.map { it.headers[HttpHeaders.AcceptLanguage] })
+    }
+
+    @Test
+    fun anUnverifiedEmailIsItsOwnErrorAndIsRemembered() = realTimeTest {
+        val (app, _) = sdk(json("""{"detail":"Doğrula.","code":"email_unverified"}""", HttpStatusCode.Forbidden))
+        assertNull(app.session.needsEmailVerification.first())
+        assertFailsWith<ApiException.EmailUnverified> { app.stream.streamAgent(1, "x").toList() }
+        assertEquals(true, app.session.needsEmailVerification.first())
+    }
+
+    @Test
+    fun onlyAnOldVersionMustUpdate() = realTimeTest {
+        val config = """{"ios":{"min_version":"1.2.0","store_url":"https://store"},"android":{"min_version":"1.0.0"}}"""
+        val (app, _) = sdk(json(config))
+        assertEquals("https://store", app.requiredUpdate("ios", "1.1.9")?.storeUrl)
+        assertNull(app.requiredUpdate("ios", "1.2.0"))
+        assertNull(app.requiredUpdate("android", "1.0.0-staging"))
+        assertNull(sdk(json("nope", HttpStatusCode.NotFound)).first.requiredUpdate("ios", "1.0.0"))
+    }
+
+    @Test
     fun reportsAnAnswer() = realTimeTest {
         val (app, seen) = sdk { respond("", HttpStatusCode.NoContent) }
         app.session.saveAuthToken("tok", null)
@@ -255,7 +293,66 @@ class RepositoryTest {
     }
 }
 
+private class FakeSecureStore(var token: String? = null, var works: Boolean = true) : SecureTokenStore {
+    override fun read() = token
+    override fun write(token: String): Boolean {
+        if (works) this.token = token
+        return works
+    }
+    override fun delete() { token = null }
+}
+
+class SecureTokenTest {
+    private val fileKey = stringPreferencesKey("access_token")
+
+    @Test
+    fun keepsTheTokenOutOfTheFileAndSurvivesARestart() = runTest {
+        val file = MemoryDataStore()
+        val secure = FakeSecureStore()
+        SessionManager(file, secure).saveAuthToken("jwt", "Ada")
+        assertEquals("jwt", secure.token)
+        assertNull(file.data.value[fileKey])
+        val restarted = SessionManager(file, secure)
+        assertEquals("jwt", restarted.authToken.first())
+        restarted.clearSession()
+        assertNull(restarted.authToken.first())
+        assertNull(secure.token)
+    }
+
+    @Test
+    fun movesATokenSavedByAnOlderVersion() = runTest {
+        val file = MemoryDataStore()
+        SessionManager(file).saveAuthToken("old", null)
+        val secure = FakeSecureStore()
+        assertEquals("old", SessionManager(file, secure).authToken.first())
+        assertEquals("old", secure.token)
+        assertNull(file.data.value[fileKey])
+    }
+
+    @Test
+    fun forgetsATokenLeftInTheKeychainByADeletedApp() = runTest {
+        val secure = FakeSecureStore(token = "left over")
+        assertNull(SessionManager(MemoryDataStore(), secure).authToken.first())
+        assertNull(secure.token)
+    }
+
+    @Test
+    fun fallsBackToTheFileWhenTheKeychainFails() = runTest {
+        val file = MemoryDataStore()
+        val secure = FakeSecureStore(works = false)
+        SessionManager(file, secure).saveAuthToken("jwt", null)
+        assertEquals("jwt", SessionManager(file, secure).authToken.first())
+    }
+}
+
 class RulesTest {
+    @Test
+    fun comparesVersionsNumerically() {
+        assertTrue(isOlderVersion("1.9.0", "1.10"))
+        assertFalse(isOlderVersion("2.0", "1.9.9"))
+        assertFalse(isOlderVersion("1.0.0-staging", "1.0"))
+    }
+
     @Test
     fun passwordPolicyMatchesTheBackend() {
         assertEquals(ValidationReasons.PASSWORD_TOO_SHORT, PasswordPolicy.check("ab1"))

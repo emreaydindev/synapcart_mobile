@@ -45,7 +45,9 @@ data class LoginRequest(
 data class RegisterRequest(
     @SerialName("email") val email: String,
     @SerialName("password") val password: String,
-    @SerialName("name") val fullName: String
+    @SerialName("name") val fullName: String,
+    /** The app's language, so the verification email arrives in it. */
+    @SerialName("language") val language: String? = null
 )
 
 @Serializable
@@ -219,7 +221,9 @@ data class UserProfile(
     @SerialName("usage_today") val usageToday: Int? = null,
     @SerialName("daily_limit") val dailyLimit: Int? = null,
     /** Agreed to sharing chat data with the AI provider; the AI endpoints refuse otherwise. */
-    @SerialName("ai_consent") val aiConsent: Boolean? = null
+    @SerialName("ai_consent") val aiConsent: Boolean? = null,
+    /** The assistant refuses with 403 `email_unverified` until the emailed link is confirmed. */
+    @SerialName("needs_email_verification") val needsEmailVerification: Boolean? = null
 ) {
     val isPremium: Boolean get() = plan == PLAN_PREMIUM
 
@@ -238,6 +242,21 @@ data class PasswordChangeRequest(
 
 @Serializable
 data class AccountDeleteRequest(@SerialName("password") val password: String? = null)
+
+// --- App config ---
+
+/** `GET /app-config`: the oldest app version the server still supports, per platform. */
+@Serializable
+data class AppConfigResponse(
+    @SerialName("ios") val ios: PlatformConfig? = null,
+    @SerialName("android") val android: PlatformConfig? = null
+)
+
+@Serializable
+data class PlatformConfig(
+    @SerialName("min_version") val minVersion: String? = null,
+    @SerialName("store_url") val storeUrl: String? = null
+)
 
 // --- Billing and push ---
 

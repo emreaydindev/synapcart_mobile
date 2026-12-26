@@ -6,15 +6,10 @@ struct RootView: View {
     var body: some View {
         @Bindable var app = app
         ZStack {
-            switch app.route {
-            case .launching:
-                SplashView()
-            case .onboarding:
-                OnboardingView()
-            case .auth:
-                AuthFlowView()
-            case .main:
-                MainView()
+            if let update = app.requiredUpdate {
+                UpdateRequiredView(storeURL: update.storeUrl)
+            } else {
+                content
             }
         }
         .animation(.easeInOut(duration: 0.25), value: app.route)
@@ -30,11 +25,26 @@ struct RootView: View {
             PaywallView()
         }
         .sheet(item: $app.aiConsentRequest) { AiConsentView(request: $0) }
+        .sheet(item: $app.verifyEmailRequest) { VerifyEmailView(request: $0) }
         .sheet(item: Binding(
             get: { app.resetToken.map(ResetTokenItem.init) },
             set: { app.resetToken = $0?.token }
         )) { item in
             NavigationStack { ResetPasswordView(token: item.token) }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch app.route {
+        case .launching:
+            SplashView()
+        case .onboarding:
+            OnboardingView()
+        case .auth:
+            AuthFlowView()
+        case .main:
+            MainView()
         }
     }
 }

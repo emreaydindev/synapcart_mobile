@@ -102,3 +102,16 @@ fun sessionGroupOf(
         else -> SessionGroup.OLDER
     }
 }
+
+/** True when [current] is an older version than [minimum] ("1.9" < "1.10.0"; "1.0.0-staging" counts as 1.0.0). */
+fun isOlderVersion(current: String, minimum: String): Boolean {
+    fun parts(version: String) = version.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+    val a = parts(current)
+    val b = parts(minimum)
+    for (i in 0 until maxOf(a.size, b.size)) {
+        val x = a.getOrElse(i) { 0 }
+        val y = b.getOrElse(i) { 0 }
+        if (x != y) return x < y
+    }
+    return false
+}

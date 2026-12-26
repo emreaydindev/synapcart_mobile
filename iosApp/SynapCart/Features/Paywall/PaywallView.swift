@@ -74,7 +74,7 @@ struct PaywallView: View {
             tableRow(L("paywall_row_messages"), free: "5", premium: "100")
             tableRow(L("paywall_row_products"), free: "3", premium: "8")
             tableRow(L("paywall_row_deep"), free: "—", premium: "✓")
-            tableRow(L("paywall_row_alerts"), free: "—", premium: "✓")
+            tableRow(L("paywall_row_alerts"), free: "—", premium: "10")
             tableRow(L("paywall_row_compare"), free: "—", premium: "✓")
             tableRow(L("paywall_row_history"), free: L("paywall_history_free"), premium: L("paywall_unlimited"))
         }
