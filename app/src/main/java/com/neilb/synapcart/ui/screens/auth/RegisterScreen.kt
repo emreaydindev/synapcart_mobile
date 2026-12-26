@@ -111,11 +111,12 @@ fun RegisterScreen(
 private fun LegalConsent() {
     val terms = stringResource(R.string.legal_terms)
     val privacy = stringResource(R.string.legal_privacy)
+    val links = listOf(terms to stringResource(R.string.web_path_terms), privacy to stringResource(R.string.web_path_privacy))
     val template = stringResource(R.string.register_consent, terms, privacy)
     val linkStyle = TextLinkStyles(SpanStyle(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold))
     val text = buildAnnotatedString {
         append(template)
-        listOf(terms to "terms", privacy to "privacy").forEach { (label, path) ->
+        links.forEach { (label, path) ->
             val start = template.indexOf(label)
             if (start >= 0) {
                 addLink(LinkAnnotation.Url(BuildConfig.WEB_URL + path, linkStyle), start, start + label.length)

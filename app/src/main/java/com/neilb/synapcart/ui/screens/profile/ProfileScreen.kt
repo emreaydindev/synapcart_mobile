@@ -98,6 +98,9 @@ fun ProfileScreen(
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
     var showPasswordDialog by rememberSaveable { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
+    val privacyUrl = BuildConfig.WEB_URL + stringResource(R.string.web_path_privacy)
+    val termsUrl = BuildConfig.WEB_URL + stringResource(R.string.web_path_terms)
+    val supportUrl = BuildConfig.WEB_URL + stringResource(R.string.web_path_support)
     val context = LocalContext.current
 
     LaunchedEffect(isAccountDeleted) {
@@ -220,11 +223,11 @@ fun ProfileScreen(
 
                 SectionHeader(stringResource(R.string.profile_section_about), Modifier.padding(top = Dimens.SpaceS))
                 SettingsCard {
-                    SettingsRow(stringResource(R.string.legal_privacy), Icons.Outlined.PrivacyTip, { uriHandler.openUri(BuildConfig.WEB_URL + "privacy") })
+                    SettingsRow(stringResource(R.string.legal_privacy), Icons.Outlined.PrivacyTip, { uriHandler.openUri(privacyUrl) })
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = 56.dp))
-                    SettingsRow(stringResource(R.string.legal_terms), Icons.Outlined.Description, { uriHandler.openUri(BuildConfig.WEB_URL + "terms") })
+                    SettingsRow(stringResource(R.string.legal_terms), Icons.Outlined.Description, { uriHandler.openUri(termsUrl) })
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(start = 56.dp))
-                    SettingsRow(stringResource(R.string.profile_support), Icons.AutoMirrored.Outlined.HelpOutline, { uriHandler.openUri(BuildConfig.WEB_URL + "support") })
+                    SettingsRow(stringResource(R.string.profile_support), Icons.AutoMirrored.Outlined.HelpOutline, { uriHandler.openUri(supportUrl) })
                 }
 
                 SettingsCard(Modifier.padding(top = Dimens.SpaceS)) {

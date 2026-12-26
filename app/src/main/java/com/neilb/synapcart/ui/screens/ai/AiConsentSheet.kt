@@ -87,6 +87,7 @@ fun AiConsentSheet(
     val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
+    val privacyUrl = BuildConfig.WEB_URL + stringResource(R.string.web_path_privacy)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -131,7 +132,7 @@ fun AiConsentSheet(
                 TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.ai_consent_decline))
                 }
-                TextButton(onClick = { uriHandler.openUri(BuildConfig.WEB_URL + "privacy") }) {
+                TextButton(onClick = { uriHandler.openUri(privacyUrl) }) {
                     Text(stringResource(R.string.legal_privacy))
                 }
             }

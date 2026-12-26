@@ -265,4 +265,8 @@
     <string name="report_submit">Send</string>
     <string name="report_sent">Thanks, we received your report.</string>
     <string name="error_report">The report couldn\'t be sent. Please try again.</string>
+    <!-- Website pages in the language of the app (path after WEB_URL) -->
+    <string name="web_path_privacy">en/privacy</string>
+    <string name="web_path_terms">en/terms</string>
+    <string name="web_path_support">en/support</string>
 </resources>

@@ -38,6 +38,13 @@ final class SynapCartTests: XCTestCase {
         XCTAssertNil(PasswordRules.problem("secret123"))
     }
 
+    func testWebPagesFollowTheAppLanguage() {
+        let prefix = Bundle.main.preferredLocalizations.first == "en" ? "/en" : ""
+        XCTAssertEqual(AppConfig.privacyURL.path, prefix + "/privacy")
+        XCTAssertEqual(AppConfig.termsURL.path, prefix + "/terms")
+        XCTAssertEqual(AppConfig.supportURL.path, prefix + "/support")
+    }
+
     func testEveryStringKeyResolves() {
         for key in ["login_submit", "paywall_legal_ios", "quota_left_other", "paywall_restore", "error_network",
                     "ai_consent_title", "ai_consent_gemini_title", "report_action", "report_reason_offensive",

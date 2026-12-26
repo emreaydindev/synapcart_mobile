@@ -74,6 +74,8 @@ fun PaywallScreen(viewModel: PaywallViewModel, onNavigateBack: () -> Unit) {
     val purchasing by viewModel.purchasing.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
     val uriHandler = LocalUriHandler.current
+    val termsUrl = BuildConfig.WEB_URL + stringResource(R.string.web_path_terms)
+    val privacyUrl = BuildConfig.WEB_URL + stringResource(R.string.web_path_privacy)
     val context = LocalContext.current
 
     LaunchedEffect(Unit) { viewModel.closeEvents.collect { onNavigateBack() } }
@@ -145,10 +147,10 @@ fun PaywallScreen(viewModel: PaywallViewModel, onNavigateBack: () -> Unit) {
                         TextButton(onClick = { uriHandler.openUri(BillingRepository.manageSubscriptionUrl(context.packageName)) }) {
                             Text(stringResource(R.string.plan_manage), style = MaterialTheme.typography.labelMedium)
                         }
-                        TextButton(onClick = { uriHandler.openUri(BuildConfig.WEB_URL + "terms") }) {
+                        TextButton(onClick = { uriHandler.openUri(termsUrl) }) {
                             Text(stringResource(R.string.legal_terms), style = MaterialTheme.typography.labelMedium)
                         }
-                        TextButton(onClick = { uriHandler.openUri(BuildConfig.WEB_URL + "privacy") }) {
+                        TextButton(onClick = { uriHandler.openUri(privacyUrl) }) {
                             Text(stringResource(R.string.legal_privacy), style = MaterialTheme.typography.labelMedium)
                         }
                     }
