@@ -5,8 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.neilb.synapcart.R
 import com.neilb.synapcart.data.billing.UserPlanRepository
 import com.neilb.synapcart.data.remote.toUiText
+import com.neilb.synapcart.domain.repository.UserRepository
 import com.neilb.synapcart.domain.use_case.user.UserUseCases
 import com.neilb.synapcart.util.AppLocale
+import com.neilb.synapcart.util.SessionManager
 import com.neilb.synapcart.util.SnackbarController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +24,8 @@ import javax.inject.Inject
 class ProfileViewModel @Inject constructor(
     private val userUseCases: UserUseCases,
     private val snackbarController: SnackbarController,
+    private val userRepository: UserRepository,
+    sessionManager: SessionManager,
     planRepository: UserPlanRepository
 ) : ViewModel() {
 
@@ -46,6 +50,10 @@ class ProfileViewModel @Inject constructor(
     val planExpiresAt: StateFlow<String?> = planRepository.state
         .map { it.expiresAt }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val aiConsent: StateFlow<Boolean> = sessionManager.aiConsent
+        .map { it == true }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val _isLoading = MutableStateFlow(true)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -94,6 +102,15 @@ class ProfileViewModel @Inject constructor(
                 onFailure = { e -> snackbarController.showSnackbar(e.toUiText(R.string.error_profile_update)) }
             )
             _isLoading.value = false
+        }
+    }
+
+    fun withdrawAiConsent() {
+        viewModelScope.launch {
+            userRepository.setAiConsent(false).fold(
+                onSuccess = { snackbarController.showSnackbar(R.string.ai_consent_withdrawn) },
+                onFailure = { e -> snackbarController.showSnackbar(e.toUiText(R.string.error_ai_consent)) }
+            )
         }
     }
 

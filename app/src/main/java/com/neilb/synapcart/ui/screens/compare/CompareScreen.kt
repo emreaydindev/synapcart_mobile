@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.neilb.synapcart.R
+import com.neilb.synapcart.data.model.AnswerReportRequest
 import com.neilb.synapcart.data.model.CompareItem
 import com.neilb.synapcart.data.model.ProductDTO
 import com.neilb.synapcart.ui.components.ProductImage
@@ -52,6 +53,8 @@ import com.neilb.synapcart.ui.components.SecondaryButton
 import com.neilb.synapcart.ui.components.SynapScaffold
 import com.neilb.synapcart.ui.components.SynapTopBar
 import com.neilb.synapcart.ui.components.currentLocale
+import com.neilb.synapcart.ui.screens.ai.AiConsentSheet
+import com.neilb.synapcart.ui.screens.ai.ReportAnswerButton
 import com.neilb.synapcart.ui.theme.Dimens
 import com.neilb.synapcart.ui.theme.SynapColors
 import com.neilb.synapcart.util.asString
@@ -71,6 +74,10 @@ fun CompareScreen(
     }
     val currency by viewModel.currency.collectAsStateWithLifecycle()
     val ai by viewModel.ai.collectAsStateWithLifecycle()
+    val showAiConsent by viewModel.showAiConsent.collectAsStateWithLifecycle()
+    if (showAiConsent) {
+        AiConsentSheet(onGranted = viewModel::onAiConsentGranted, onDismiss = viewModel::onAiConsentDismissed)
+    }
     LaunchedEffect(Unit) { viewModel.paywallEvents.collect { onOpenPaywall() } }
     val best = (ai as? AiCompareState.Ready)?.response?.bestIndex
 
@@ -156,6 +163,9 @@ private fun VerdictCard(ai: AiCompareState, products: List<ProductDTO>, onRetry:
                         )
                     }
                     Text(ai.response.verdict.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+                    ai.response.reportText.takeIf { it.isNotBlank() }?.let {
+                        ReportAnswerButton(answer = it, source = AnswerReportRequest.SOURCE_COMPARE, modifier = Modifier.align(Alignment.End))
+                    }
                 }
             }
         }

@@ -29,6 +29,7 @@ struct RootView: View {
         .sheet(isPresented: $app.showPaywall) {
             PaywallView()
         }
+        .sheet(item: $app.aiConsentRequest) { AiConsentView(request: $0) }
         .sheet(item: Binding(
             get: { app.resetToken.map(ResetTokenItem.init) },
             set: { app.resetToken = $0?.token }

@@ -29,6 +29,9 @@ sealed class ApiException(
      */
     class QuotaExceeded(detail: String? = null, val code: String? = null) : ApiException(detail)
 
+    /** 403 `ai_consent_required`: the user hasn't agreed to AI processing; show the consent screen. */
+    class AiConsentRequired(detail: String? = null) : ApiException(detail)
+
     /** 429: rate limited. */
     class RateLimited(detail: String? = null) : ApiException(detail)
 
@@ -42,6 +45,8 @@ sealed class ApiException(
         const val CODE_QUOTA = "quota_exceeded"
         const val CODE_PREMIUM = "premium_required"
         const val CODE_HISTORY_LOCKED = "history_locked"
+
+        const val CODE_AI_CONSENT = "ai_consent_required"
 
         const val REASON_PRODUCT_NO_LINK = "product_no_link"
 
@@ -66,6 +71,7 @@ sealed class ApiException(
             return when (code) {
                 401 -> Unauthorized(detail)
                 402 -> QuotaExceeded(detail, parseCode(body))
+                403 -> if (parseCode(body) == CODE_AI_CONSENT) AiConsentRequired(detail) else Http(code, detail)
                 429 -> RateLimited(detail)
                 else -> Http(code, detail)
             }

@@ -129,7 +129,38 @@ data class CompareResponse(
     @SerialName("items") val items: List<CompareItem>? = null,
     @SerialName("verdict") val verdict: String? = null,
     @SerialName("best_index") val bestIndex: Int? = null
-)
+) {
+    /** The whole AI answer as text, for reporting it. */
+    val reportText: String
+        get() = buildList {
+            verdict?.takeIf { it.isNotBlank() }?.let(::add)
+            items.orEmpty().forEach { item ->
+                add(item.title.orEmpty())
+                item.pros.orEmpty().forEach { add("+ $it") }
+                item.cons.orEmpty().forEach { add("- $it") }
+            }
+        }.joinToString("\n")
+}
+
+/** An AI answer the user flagged, sent to `POST /chat/reports`. */
+@Serializable
+data class AnswerReportRequest(
+    @SerialName("source") val source: String,
+    @SerialName("reason") val reason: String,
+    @SerialName("comment") val comment: String? = null,
+    @SerialName("answer") val answer: String
+) {
+    companion object {
+        const val SOURCE_CHAT = "chat"
+        const val SOURCE_COMPARE = "compare"
+        const val REASON_OFFENSIVE = "offensive"
+        const val REASON_WRONG = "wrong"
+        const val REASON_UNSAFE = "unsafe"
+        const val REASON_OTHER = "other"
+        const val MAX_COMMENT = 500
+        const val MAX_ANSWER = 10_000
+    }
+}
 
 // --- Favorites ---
 
@@ -168,7 +199,9 @@ data class FavoriteUpdateRequest(@SerialName("target_price") val targetPrice: Do
 data class UserProfileUpdateRequest(
     @SerialName("full_name") val fullName: String? = null,
     @SerialName("language") val language: String? = null,
-    @SerialName("currency") val currency: String? = null
+    @SerialName("currency") val currency: String? = null,
+    /** true = agrees to AI processing, false = withdraws, null = unchanged. */
+    @SerialName("ai_consent") val aiConsent: Boolean? = null
 )
 
 @Serializable
@@ -184,7 +217,9 @@ data class UserProfile(
     /** "google" | "apple" while premium; tells the apps where the subscription is managed. */
     @SerialName("plan_source") val planSource: String? = null,
     @SerialName("usage_today") val usageToday: Int? = null,
-    @SerialName("daily_limit") val dailyLimit: Int? = null
+    @SerialName("daily_limit") val dailyLimit: Int? = null,
+    /** Agreed to sharing chat data with the AI provider; the AI endpoints refuse otherwise. */
+    @SerialName("ai_consent") val aiConsent: Boolean? = null
 ) {
     val isPremium: Boolean get() = plan == PLAN_PREMIUM
 

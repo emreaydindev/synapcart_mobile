@@ -49,7 +49,7 @@
 			</array>
 		</dict>
 		<dict>
-			<!-- Chat messages sent to the assistant. -->
+			<!-- Chat messages sent to the assistant, and reported answers. -->
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>

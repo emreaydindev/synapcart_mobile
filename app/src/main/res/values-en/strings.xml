@@ -236,4 +236,33 @@
     <string name="compare_loading">Comparing products…</string>
     <string name="error_compare">The comparison couldn\'t be made.</string>
     <string name="chat_locked">Locked chat</string>
+    <!-- AI consent and answer reports -->
+    <string name="ai_consent_title">How the assistant uses your data</string>
+    <string name="ai_consent_intro">The SynapCart assistant runs on AI. To use it, you need to let us share the data below with these services.</string>
+    <string name="ai_consent_gemini_body">Your message, recent chat history, name, language and the products found are sent to write the answer.</string>
+    <string name="ai_consent_serp_title">SerpApi (Google Shopping search)</string>
+    <string name="ai_consent_serp_body">The search phrase taken from your message, your language and your currency are sent to find products.</string>
+    <string name="ai_consent_note">AI can make mistakes, so check the price and details at the store before you buy. Don\'t put sensitive information such as passwords or card details in the chat. You can withdraw your permission in Profile at any time.</string>
+    <string name="ai_consent_accept">Allow and continue</string>
+    <string name="ai_consent_decline">Not now</string>
+    <string name="ai_consent_needed">This feature needs your AI permission.</string>
+    <string name="ai_consent_setting">AI data sharing</string>
+    <string name="ai_consent_on">On</string>
+    <string name="ai_consent_off">Off</string>
+    <string name="ai_consent_withdraw_title">Withdraw permission?</string>
+    <string name="ai_consent_withdraw_message">You won\'t be able to use the assistant or product comparison until you allow it again. Your chats aren\'t deleted.</string>
+    <string name="ai_consent_withdraw">Withdraw</string>
+    <string name="ai_consent_withdrawn">AI permission withdrawn.</string>
+    <string name="error_ai_consent">Your choice couldn\'t be saved. Please try again.</string>
+    <string name="report_action">Report this answer</string>
+    <string name="report_title">Report answer</string>
+    <string name="report_message">What\'s wrong with this answer? A copy of it is sent to us for review.</string>
+    <string name="report_reason_offensive">Offensive or inappropriate</string>
+    <string name="report_reason_wrong">Wrong or misleading</string>
+    <string name="report_reason_unsafe">Dangerous or illegal</string>
+    <string name="report_reason_other">Something else</string>
+    <string name="report_comment_label">Details (optional)</string>
+    <string name="report_submit">Send</string>
+    <string name="report_sent">Thanks, we received your report.</string>
+    <string name="error_report">The report couldn\'t be sent. Please try again.</string>
 </resources>

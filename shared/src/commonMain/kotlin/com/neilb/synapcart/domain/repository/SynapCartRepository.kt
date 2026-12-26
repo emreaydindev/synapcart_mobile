@@ -12,4 +12,6 @@ interface SynapCartRepository {
     suspend fun deleteSession(sessionId: Int): Result<Unit>
     suspend fun getMessages(sessionId: Int): Result<List<ChatMessage>>
     suspend fun compareProducts(products: List<ProductDTO>): Result<CompareResponse>
+    /** Reports an AI answer; [source] and [reason] are `AnswerReportRequest` constants. */
+    suspend fun reportAnswer(source: String, reason: String, comment: String?, answer: String): Result<Unit>
 }

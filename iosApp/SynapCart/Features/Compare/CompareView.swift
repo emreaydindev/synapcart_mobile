@@ -40,6 +40,9 @@ struct CompareView: View {
                     ForEach(Array((result.items ?? []).enumerated()), id: \.offset) { index, item in
                         analysis(item, isBest: result.bestIndex?.intValue == index)
                     }
+                    if !result.reportText.isEmpty {
+                        ReportAnswerButton(answer: result.reportText, source: AnswerReportRequest.companion.SOURCE_COMPARE)
+                    }
                 }
             }
             .padding(Synap.screenPadding)
@@ -92,6 +95,10 @@ struct CompareView: View {
     }
 
     private func load() async {
+        if app.aiConsent == false {
+            askForConsent()
+            return
+        }
         isLoading = true
         error = nil
         defer { isLoading = false }
@@ -99,7 +106,14 @@ struct CompareView: View {
             result = try await app.client.compare(products: products)
         } catch {
             if error.isPlanLimit { app.showPaywall = true }
+            if error.apiException is ApiException.AiConsentRequired { askForConsent() }
             self.error = error.userMessage(fallback: "error_compare")
         }
+    }
+
+    /// Declining leaves the message and its retry button.
+    private func askForConsent() {
+        error = L("ai_consent_needed")
+        app.requestAiConsent { await load() }
     }
 }

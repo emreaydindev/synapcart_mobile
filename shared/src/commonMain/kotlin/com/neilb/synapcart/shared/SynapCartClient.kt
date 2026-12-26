@@ -77,6 +77,9 @@ class SynapCartClient(val core: SynapCart) {
     /** The in-memory plan state (refreshed by every profile load). */
     fun watchPlan(onChange: (PlanState) -> Unit): WatchHandle = watch(core.plan.state, onChange)
 
+    /** The account's AI consent (null until a profile was loaded). */
+    fun watchAiConsent(onChange: (Boolean?) -> Unit): WatchHandle = watch(core.session.aiConsent, onChange)
+
     // --- Auth (with the same client-side validation as Android) ---
 
     @Throws(Exception::class)
@@ -106,6 +109,9 @@ class SynapCartClient(val core: SynapCart) {
         core.user.updateProfile(fullName, language, currency).unwrap()
 
     @Throws(Exception::class)
+    suspend fun setAiConsent(consent: Boolean): UserProfile = core.user.setAiConsent(consent).unwrap()
+
+    @Throws(Exception::class)
     suspend fun changePassword(currentPassword: String, newPassword: String) =
         ChangePasswordUseCase(core.user)(currentPassword, newPassword).unwrap()
 
@@ -131,6 +137,10 @@ class SynapCartClient(val core: SynapCart) {
 
     @Throws(Exception::class)
     suspend fun compare(products: List<ProductDTO>): CompareResponse = core.chat.compareProducts(products).unwrap()
+
+    @Throws(Exception::class)
+    suspend fun reportAnswer(source: String, reason: String, comment: String?, answer: String) =
+        core.chat.reportAnswer(source, reason, comment, answer).unwrap()
 
     /**
      * Streams the agent for one message. [onEvent] gets each SSE event on the main thread;

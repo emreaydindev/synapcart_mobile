@@ -3,6 +3,7 @@ package com.neilb.synapcart.data.remote
 import com.neilb.synapcart.data.model.AccountDeleteRequest
 import com.neilb.synapcart.data.model.AddFavoriteRequest
 import com.neilb.synapcart.data.model.AgentStreamEvent
+import com.neilb.synapcart.data.model.AnswerReportRequest
 import com.neilb.synapcart.data.model.AppleVerifyRequest
 import com.neilb.synapcart.data.model.AuthResponse
 import com.neilb.synapcart.data.model.ChatMessageResponse
@@ -113,6 +114,15 @@ class SynapCartApi(
         }
     }
 
+    /** Turns a non-2xx response into an [ApiException], updating the session it invalidates. */
+    private suspend fun fail(response: HttpResponse, sentToken: String?): Nothing {
+        if (response.status.value == 401) handleUnauthorized(sentToken)
+        val error = ApiException.fromHttp(response.status.value, runCatching { response.bodyAsText() }.getOrNull())
+        // Withdrawn on another device: forget the cached consent so the app asks again.
+        if (error is ApiException.AiConsentRequired) sessionManager.saveAiConsent(false)
+        throw error
+    }
+
     private suspend fun send(method: HttpMethod, path: String, body: Any? = null, query: Map<String, String> = emptyMap()): HttpResponse {
         var sent: String? = null
         val response = client.request {
@@ -124,8 +134,7 @@ class SynapCartApi(
             }
         }
         if (!response.status.isSuccess()) {
-            if (response.status.value == 401) handleUnauthorized(sent)
-            throw ApiException.fromHttp(response.status.value, runCatching { response.bodyAsText() }.getOrNull())
+            fail(response, sent)
         }
         return response
     }
@@ -167,6 +176,11 @@ class SynapCartApi(
     /** AI comparison of 2–4 products. Premium only (402 `premium_required` otherwise). */
     suspend fun compareProducts(request: CompareRequest): CompareResponse = call(HttpMethod.Post, "chat/compare", request)
 
+    /** Reports an AI answer as offensive, wrong or unsafe. */
+    suspend fun reportAnswer(request: AnswerReportRequest) {
+        send(HttpMethod.Post, "chat/reports", request)
+    }
+
     /**
      * Streams the agent's SSE events for one message. Completes after a final event
      * (completed / out_of_scope / error) and throws [ApiException] on HTTP errors.
@@ -184,8 +198,7 @@ class SynapCartApi(
         }
         statement.execute { response ->
             if (!response.status.isSuccess()) {
-                if (response.status.value == 401) handleUnauthorized(sent)
-                throw ApiException.fromHttp(response.status.value, runCatching { response.bodyAsText() }.getOrNull())
+                fail(response, sent)
             }
             val channel = response.bodyAsChannel()
             while (true) {
