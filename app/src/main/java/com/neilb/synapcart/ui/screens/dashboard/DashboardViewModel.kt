@@ -130,6 +130,7 @@ class DashboardViewModel @Inject constructor(
 
     private var streamJob: Job? = null
     private var loadJob: Job? = null
+    private var planJob: Job? = null
 
     init {
         loadUserData()
@@ -141,7 +142,7 @@ class DashboardViewModel @Inject constructor(
             pushRepository.syncToken()
         }
         // Plan changed (purchase, expiry): quota banner and locked chats change with it.
-        viewModelScope.launch {
+        planJob = viewModelScope.launch {
             isPremium.drop(1).collect {
                 loadUserData()
                 fetchChatHistory()
@@ -371,6 +372,8 @@ class DashboardViewModel @Inject constructor(
     fun logout(onLogoutComplete: () -> Unit) {
         viewModelScope.launch {
             cancelInFlight()
+            // Logging out clears the plan; reloading then would show a false "session expired".
+            planJob?.cancel()
             authRepository.logout()
             onLogoutComplete()
         }
